@@ -1,0 +1,31 @@
+{
+  "name": "Isaac",
+  "wakePhrases": ["hey isaac", "ok isaac", "yo isaac"],
+  "accent": "#ff7a1a",
+  "knowledge": "What the channel is about, what each OBS scene is for, in-jokes.",
+  "links": {
+    "streamerbot_fullscreen": {
+      "about": "Switches to the full screen cam through Streamer.bot",
+      "type": "websocket",
+      "url": "ws://127.0.0.1:8080/",
+      "message": { "request": "DoAction", "action": { "name": "Fullscreen Cam" }, "id": "isaac" }
+    },
+    "my_script": {
+      "about": "Example of calling one of the streamer's own local tools",
+      "url": "http://127.0.0.1:3000/do?thing={value}"
+    }
+  },
+  "allowedPages": [],
+  "commands": [
+    {
+      "name": "spin_wheel",
+      "description": "Use when the streamer asks to spin the wheel. Uses the existing !spin command, so the wheel still decides the result.",
+      "steps": [{ "action": "chat_command", "with": { "text": "!spin" } }]
+    },
+    {
+      "name": "full_screen_cam",
+      "description": "Use when the streamer asks to go full screen, or to just show the camera.",
+      "steps": [{ "action": "use_link", "with": { "link": "streamerbot_fullscreen" } }]
+    }
+  ]
+}

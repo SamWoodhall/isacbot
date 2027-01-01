@@ -1,0 +1,4 @@
+- Isaac is now a proper Windows app, with an installer and an icon by the clock
+- Your settings, commands and logins are kept when he updates
+- He tells you when there's a new version
+- Copy report makes it easier to get help

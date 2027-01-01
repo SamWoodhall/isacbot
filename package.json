@@ -1,0 +1,67 @@
+{
+  "name": "isaac",
+  "productName": "Isaac",
+  "version": "1.1.0",
+  "description": "A silent voice commander for your stream",
+  "author": "Sam Woodhall Design & Media",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.samwoodhall.isaac",
+    "productName": "Isaac",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "server.js",
+      "whisper.js",
+      "check.js",
+      "app/**",
+      "guides/**",
+      "build/icon.*",
+      "build/tray.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/runtime",
+        "to": "runtime"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Isaac-Setup.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "SamWoodhall",
+      "repo": "isacbot"
+    },
+    "electronLanguages": [
+      "en-GB",
+      "en-US"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+// Installs the built app on Windows and checks it does what it says.
+import { chromium } from "playwright-core";
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs"; import path from "node:path";
+const OUT = path.resolve("test/out"); fs.mkdirSync(OUT, { recursive: true });
+const ps = (c) => execFileSync("powershell.exe", ["-NoProfile", "-Command", c], { encoding: "utf8" }).trim();
+const DATA = path.join(ps("[Environment]::GetFolderPath('MyDocuments')"), "Isaac"), EXE = path.join(process.env.LOCALAPPDATA, "Programs", "isaac", "Isaac.exe"), SAVED = path.join(process.env.APPDATA, "Isaac");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
+const ok = (n, v, x = "") => { console.log(v ? "ok   " : "FAIL ", n, v ? "" : x); if (!v) bad++; };
+const until = async (f, secs) => { for (let i = 0; i < secs; i++) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } await sleep(1000); } return null; };
+const quit = async () => { try { execFileSync("taskkill", ["/IM", "Isaac.exe", "/T", "/F"], { stdio: "ignore" }); } catch { /* not running */ } await sleep(2500); };
+async function open() {
+  spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore" }).unref();
+  const b = await until(() => chromium.connectOverCDP("http://127.0.0.1:9333"), 60); if (!b) throw new Error("Isaac didn't open");
+  const p = await until(() => b.contexts()[0].pages()[0], 20); await p.waitForSelector("nav button", { timeout: 30000 }); await sleep(1500); return p;
+}
+try {
+  execFileSync(path.resolve(process.argv[2] || "dist/Isaac-Setup.exe"), ["/S"]); await sleep(3000); await quit();
+  ok("installed without admin", fs.existsSync(EXE));
+  ok("Microsoft runtime files included", fs.readdirSync(path.join(path.dirname(EXE), "resources", "runtime")).length === 4);
+  let p = await open(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.click("nav >> text=Set up"); await p.screenshot({ path: path.join(OUT, "setup.png"), fullPage: true });
+  ok("guides in Documents", fs.existsSync(path.join(DATA, "CLAUDE.md")));
+  await p.fill('.step:has(h3:text("Twitch app")) input', "abc123"); await p.keyboard.press("Tab");
+  await p.fill(".step:has(#obs-why) input[type=password]", "topsecret"); await p.keyboard.press("Tab"); await sleep(1000);
+  ok("settings saved", JSON.parse(fs.readFileSync(path.join(DATA, "my-isaac.json"), "utf8")).clientId === "abc123");
+  ok("logins encrypted", !fs.readFileSync(path.join(SAVED, "logins.bin")).includes("topsecret"));
+  const check = await (await fetch("http://localhost:4747/api/check")).json(); ok("settings check", /All good/.test(check.result), check.result);
+  // Claude's link, with the real installer
+  await p.click("text=Install Claude's link"); ok("Claude's link installs", await until(() => p.isVisible("text=Sign in to Claude"), 240), await p.innerText("#view"));
+  // Voice, with the real download and real speech
+  await p.click("text=Set up voice"); const ready = await until(async () => (await (await fetch("http://localhost:4747/api/whisper")).json()).ready, 300);
+  ok("voice sets up", ready, JSON.stringify(await (await fetch("http://localhost:4747/api/whisper")).json()));
+  if (ready) {
+    const wav = path.join(OUT, "say.wav");
+    ps(`Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $f=New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000,[System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,[System.Speech.AudioFormat.AudioChannel]::Mono); $s.SetOutputToWaveFile('${wav}',$f); $s.Speak('Hey Isaac, start a poll, left or right.'); $s.Dispose()`);
+    const r = await (await fetch("http://localhost:4747/api/hear", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/octet-stream" }, body: fs.readFileSync(wav).subarray(46) })).json();
+    console.log("     heard:", JSON.stringify(r)); ok("understands speech", /poll/i.test(r.text || ""));
+  }
+  await p.click("text=Copy report"); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
+  await p.screenshot({ path: path.join(OUT, "after.png"), fullPage: true }); ok("no errors in the window", !errors.length, errors.join("; "));
+  await quit(); p = await open(); await p.click("nav >> text=Set up");
+  ok("logins kept after restart", (await p.inputValue(".step:has(#obs-why) input[type=password]")) === "topsecret");
+  await quit(); execFileSync(path.join(path.dirname(EXE), "Uninstall Isaac.exe"), ["/S"]); await until(() => !fs.existsSync(EXE), 30);
+  ok("uninstalls, and keeps his settings", !fs.existsSync(EXE) && fs.existsSync(path.join(DATA, "my-isaac.json")));
+} catch (e) { ok("finished", false, e.stack); }
+await quit(); console.log(bad ? `${bad} failed` : "All passed"); process.exit(bad ? 1 : 0);

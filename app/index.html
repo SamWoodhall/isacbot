@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Isaac</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.twitch.tv https://id.twitch.tv wss://*.wss.twitch.tv ws://127.0.0.1:* ws://localhost:*; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314110f'/%3E%3Cpath d='M6 13h3v6H6zM12 8h3v16h-3zM18 4h3v24h-3zM24 11h3v10h-3z' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<header><h1><i></i><span id="title">Isaac</span></h1><nav id="tabs"></nav><button id="standby" class="ghost"></button></header>
+<div id="update"></div>
+<div id="banner"></div>
+<main id="view"></main>
+<div id="toast" role="status"></div>
+<script src="js/wave.js"></script>
+<script type="module" src="js/app.js"></script>
+</body></html>
