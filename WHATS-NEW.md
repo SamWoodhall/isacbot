@@ -1,4 +1,3 @@
-- Isaac is now a proper Windows app, with an installer and an icon by the clock
-- Your settings, commands and logins are kept when he updates
-- He tells you when there's a new version
-- Copy report makes it easier to get help
+- Name a clip as you make it: "Hey Isaac, clip that and call it worst jump ever"
+- Choose how long it is, from 5 to 60 seconds: "clip the last minute"
+- A plain "clip that" works the same as before

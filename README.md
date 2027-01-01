@@ -19,7 +19,7 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 - "Hey Isaac, pin the giveaway rules for ten minutes"
 - "Hey Isaac, start a poll, left or right"
 - "Hey Isaac, full screen cam"
-- "Hey Isaac, clip that"
+- "Hey Isaac, clip that", or "clip that and call it worst jump ever"
 
 Not using voice? Type `!isaac` in your own chat, or use the box on the Live tab. Only you can give him orders.
 

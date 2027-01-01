@@ -42,3 +42,22 @@ jobs:
           if ($have -contains $v) { "$v is already out, so nothing was published."; exit 0 }
           gh release create $v dist/Isaac-Setup.exe dist/Isaac-Setup.exe.blockmap dist/latest.yml --title "Isaac $v" --notes-file WHATS-NEW.md --target $env:GITHUB_SHA
           if ($LASTEXITCODE) { exit 1 }
+  update:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Update from the version before
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $now = "v" + (Get-Content package.json | ConvertFrom-Json).version
+          $old = gh release list --limit 20 --json tagName --jq '.[].tagName' | Where-Object { $_ -ne $now } | Select-Object -First 1
+          if (-not $old) { "There's no earlier version to update from."; exit 0 }
+          gh release download $old --pattern Isaac-Setup.exe --dir old
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
+          node test/update.mjs
+          exit $LASTEXITCODE

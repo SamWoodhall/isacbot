@@ -107,8 +107,13 @@ export const ACTIONS = {
       if (!o) throw new Error("No outcome with that name. Options: " + p.outcomes.map((x) => x.title).join(", "));
       await helix("PATCH", "/predictions", { body: { ...B(), id: p.id, status: "RESOLVED", winning_outcome_id: o.id } }); return `${o.title} wins. Points paid out.`;
     } },
-  clip: { label: "Make a clip", group: "Stream", safe: true, about: "Clip the last moments of the live stream and post the link.", inputs: {},
-    run: async () => { const { data } = await helix("POST", "/clips", { query: B() }); await sendChat("Clip saved: https://clips.twitch.tv/" + data[0].id); return "Clip made and linked in chat."; } },
+  clip: { label: "Make a clip", group: "Stream", safe: true, about: "Clip the last moments of the live stream and post the link. Can be given a name and a length. A clip can only be named as it's made, never renamed afterwards.",
+    inputs: { title: text("Name for the clip, only if he gives one", 100, { optional: true }), seconds: whole("Length in seconds, only if he gives one", 5, 60, 30) },
+    run: async (a) => {
+      const title = a.title?.trim() ? screen(a.title.trim()) : "";
+      const { data } = await helix("POST", "/clips", { query: { ...B(), ...(title ? { title } : {}), ...(a.seconds && a.seconds !== 30 ? { duration: a.seconds } : {}) } });
+      await sendChat(`${title ? `Clip saved, "${title}"` : "Clip saved"}: https://clips.twitch.tv/${data[0].id}`); return title ? `Clipped as "${title}".` : "Clip made and linked in chat.";
+    } },
   set_title: { label: "Change the stream title", group: "Stream", big: true, about: "Change the stream title.",
     inputs: { title: text("New title", 140) },
     run: async (a) => { await helix("PATCH", "/channels", { query: B(), body: { title: screen(a.title) } }); return "Title changed."; } },
