@@ -50,15 +50,15 @@ try {
   speak(chatty, [["Right, so we are going to push up on the left side here and see if anyone is home.", 900], ["Oh no, that is not good, he has seen me. Get behind the wall, get behind the wall.", 700], ["Thanks for the follow mate, hope you are having a good evening.", 1100], ["I think the shotgun is better for this bit, but the range on it is terrible.", 800]]);
   settings({ listenWhen: "launch" });
   for (const [name, f] of [["listening, quiet room", silent], ["listening, talking non-stop", chatty]]) {
-    const o = await open(f); p = o.p; const on = await until(() => p.evaluate(async () => (await import("/js/voice.js")).listening), 60); say(name, "mic on:", !!on); await sleep(6000); await measure(name, 40);
-    if (f === silent) { await p.evaluate(() => window.close()); await sleep(3000); await measure("same, window closed to the clock", 30); }
+    const o = await open(f); p = o.p; const reads = []; p.on("request", (r) => { if (/api\/hear/.test(r.url())) reads.push(r.postDataBuffer()?.length || 0); }); const on = await until(() => p.evaluate(async () => (await import("/js/voice.js")).listening), 60); say(name, "mic on:", !!on); await sleep(6000); reads.length = 0; await measure(name, 40); say("  speech engine was asked", reads.length, "times in 40s");
+    if (f === silent) { ps("(Get-Process Isaac | Where-Object { $_.MainWindowHandle -ne 0 }).CloseMainWindow()"); await sleep(3000); say("after the X: window hidden", await p.evaluate(() => document.visibilityState), "| still listening", await p.evaluate(async () => (await import("/js/voice.js")).listening)); await measure("same, window closed to the clock", 30); }
     await quit();
   }
   // Extras
   p = (await open()).p; await json("/api/spotify", { method: "POST", headers: X, body: '{"do":"now"}' }).catch(() => {}); await sleep(3000); await measure("with the Spotify helper", 15);
   const inst = await p.click("#tabs >> text=Settings").then(() => p.evaluate(() => { for (const d of document.querySelectorAll("details.step")) if (d.querySelector("h3").textContent === "Claude") d.open = true; })).then(() => p.click("text=Install Claude's link")).then(() => until(() => p.isVisible("text=Sign in to Claude"), 240)).catch(() => null);
   const claude = path.join(os.homedir(), ".local", "bin", "claude.exe");
-  if (inst && fs.existsSync(claude)) { const c = spawn(claude, ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"], { stdio: ["pipe", "ignore", "ignore"] }); await sleep(10000); await measure("with Claude waiting (signed out)", 20); c.kill(); }
+  if (inst && fs.existsSync(claude)) { const c = spawn(claude, ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"], { stdio: ["pipe", "ignore", "ignore"] }); await sleep(10000); say("claude still running:", c.exitCode === null); await measure("with Claude waiting (signed out)", 20); c.kill(); }
   await quit();
 } catch (e) { say("stopped:", e.stack); }
 await quit(); process.exit(0);
