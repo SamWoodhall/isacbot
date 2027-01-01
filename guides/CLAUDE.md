@@ -62,7 +62,7 @@ Two addresses help you, in a browser or with `curl`:
 He answers "Hey Isaac, when's the next Division update?" in chat. A second Claude does this. It can search the web and has no actions, so nothing it reads can make ISAC do anything.
 
 - `answersInChat` (on by default): post his answers in chat, or only show them in the app.
-- `chatQuestions` (off by default): viewers can type `!ask`, or whatever `askWord` says. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`. He turns this on himself, on the Chat tab.
+- `chatQuestions` (off by default): viewers can type `!isac` or `!ask` (`askWord`) and a question. It can only be a question, never a command. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`. He turns this on himself, on the Chat tab.
 - `chatNotes`: the only things chat can be told about him. Keys: `name`, `streams`, `likes`, `schedule`, `setup`, `links`, `extra`.
 - `chatOffLimits`: words that are never answered. The app checks these itself and doesn't send them to Claude. Treat this list as private.
 

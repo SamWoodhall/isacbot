@@ -23,7 +23,7 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 
 **Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
 
-**Chat can ask** once you've set it up on the **Chat** tab. They type `!ask` and a question, and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
+**Chat can ask** once you've filled in the **Chat** tab and turned it on. It's off until you do, and the switch is on Set up too. Chat can only ask questions, never run commands. They type `!isac` and a question (`!ask` works too), and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
 
 **He only tells chat what you've written down for him.** On the Chat tab you fill in what you stream, what you like and so on, and list anything off limits. Questions about you are answered from that and nothing else. Use **Try it as chat** to test him before you turn it on. No filter is perfect, so you still choose which questions get answered.
 

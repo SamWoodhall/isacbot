@@ -82,8 +82,37 @@ If he wants it:
 
 Step 4 gives most of the fun with none of the cost, so suggest that first.
 
+## Step 7: Division 2 builds and Discord
+The streamer already has a Discord bot that recommends Division 2 builds. Connect to it, don't rebuild it. Its builds are ones he trusts, so they beat anything Claude finds on the web.
+
+**He says:** "Hey Isaac, give chat a good SMG build."
+**Or a viewer asks:** `!isac what's a good solo build?`, and he says "answer that".
+**Chat sees:** the build's name, what it's for, the key pieces, and a link to the full thing.
+
+**Find out first**
+- Who made the bot, what it's written in, and whether it runs on his PC or online.
+- Where its builds live: a file, a database, a spreadsheet, or a website it reads.
+- Whether whoever runs it is happy for ISAC to read from it.
+
+**7a. Look up builds**
+- Get a read-only way in: a small address on the bot, like `/builds?q=smg`, or a builds file it exports. Don't have ISAC type commands at it in Discord and read the replies. Most bots ignore other bots, and it breaks easily.
+- `links` only send things today. Add a lookup kind that returns text, with a size limit and a short timeout.
+- Give the matching builds to a Claude with no web search and no actions, and have it pick from that list only. If nothing matches, it says so. It never makes a build up.
+- Show when the build was last updated, because game patches date them.
+
+**7b. Builds for chat**
+- Add "build" as a third kind of question in `answerForChat`, next to "streamer" and "general". It gets the builds and the question, and none of his notes.
+- The same rules apply: he chooses what gets answered, and every check in `answers.js` still runs. Links only stay if they came from the builds list.
+
+**7c. ISAC in Discord**
+- **Sending is the easy half:** "post that build in Discord", clips as they're made, "I'm live". A Discord webhook for one channel does this without a new bot. A webhook address works like a password, so keep it with the encrypted logins, never in `my-isaac.json`.
+- **Questions from Discord** go in the same waiting list, with the same switch and the same approval. They must not set Claude off by themselves, because it's still his personal plan.
+- **The other way round** works too: his Discord bot can tell ISAC things with a `notice`, which is already built.
+
+**Done when:** ten build requests all return real builds from his bot, and asking for one that doesn't exist gets an honest no.
+
 ## Suggested order
-Steps 1 and 4 are the ones to do: together they feel like Siri. Add step 3 if he asks about news and patches. Steps 2 and 5 are nice extras. Step 6 only if he really wants it.
+Get 1.3.0 working on a real stream first. Then 7a and 7b, because builds are what his chat will ask about most. Then 7c, starting with posting to Discord. Steps 2 and 5 are nice extras. Step 6 only if he really wants it.
 
 ## How to offer it to the streamer
 Once the basics have worked for a stream, say something like: "ISAC can also answer questions in chat, a bit like Siri. The first step is answering yours, then answering a viewer's when you tell him to. Want to try the first one?"

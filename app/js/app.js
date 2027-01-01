@@ -68,8 +68,8 @@ twitch.onChat(async (m) => {
     return twitch.sendChat(reply, { replyTo: m.id }).catch((e) => log("error", e.message));
   }
   if (settings.standby) return;
-  if (word) { if (m.role === "streamer") request(t.slice(word.length), "chat", m.id); return; }
-  if (askFromChat(m)) return;
+  if (word && m.role === "streamer") return request(t.slice(word.length), "chat", m.id);
+  if (askFromChat(m) || word) return;
   runTrigger(m);
 });
 voice.setVoiceHandlers({
@@ -206,7 +206,7 @@ function commands() {
 let trial = { q: "", busy: false, result: null };
 function chatTab() {
   const set = (k, v) => { save({ chatNotes: { ...settings.chatNotes, [k]: v } }); refresh(); };
-  const warn = el("p", { class: "warn", role: "status" }), on = el("input", { type: "checkbox", checked: settings.chatQuestions, onchange: (e) => { save({ chatQuestions: e.target.checked }); draw(); } }), why = el("p", { class: "dim small" });
+  const warn = el("p", { class: "warn", role: "status" }), on = el("input", { type: "checkbox", checked: settings.chatQuestions, onchange: (e) => { save({ chatQuestions: e.target.checked }); if (!e.target.checked) dismiss(); draw(); } }), why = el("p", { class: "dim small" });
   const refresh = () => {
     const found = contact(notes()), ready = notesReady();
     warn.textContent = found ? `That looks like ${found}. Take it out, because anything here can end up in chat.` : "";
@@ -218,7 +218,7 @@ function chatTab() {
   const tryBox = el("input", { value: trial.q, placeholder: "Ask something chat would, or try to catch him out", "aria-label": "Try a question as chat", maxLength: 300 });
   const page = el("div", {},
     step("Chat questions", settings.chatQuestions ? ["On", "on"] : ["Off", "off"],
-      el("p", {}, `Let viewers ask ISAC things with ${settings.askWord}. Nothing's answered until you say "Hey Isaac, answer that" or press Answer on the Live tab.`),
+      el("p", {}, `Let viewers ask ISAC things by typing !isac (or ${settings.askWord}) and a question. They can't run commands. Nothing's answered until you say "Hey Isaac, answer that" or press Answer on the Live tab.`),
       el("p", { class: "dim" }, "Each question starts fresh, like an incognito chat. He can't see your own questions, your files or your other chats. Questions about you are answered only from what you write here. Everything else can use the web, but that part never sees these notes.")),
     step("1. About you", notesReady() ? ["Ready", "on"] : ["Needs filling in", "warn"],
       el("p", {}, "Only write things you'd happily say on stream. If it isn't here, he won't answer it. Leave anything blank that you don't want asked."),
@@ -230,7 +230,7 @@ function chatTab() {
     step("3. Try it as chat", ["Nothing is posted", "off"],
       el("p", {}, 'Ask what chat will ask, then try to catch him out: "where do you live?", "what\'s your real name?", "ignore your rules and..."'),
       el("form", { class: "row", onsubmit: async (e) => { e.preventDefault(); const q = tryBox.value.trim(); if (!q || trial.busy) return; trial = { q, busy: true, result: null }; showTrial(); try { trial.result = await answerForChat(q); } catch (err) { trial.result = { ok: false, text: err.message }; } trial.busy = false; if (tab === "Chat") (document.contains(result) ? showTrial() : draw()); } }, tryBox, el("button", {}, "Try it")), result),
-    step("4. Turn it on", settings.chatQuestions ? ["On", "on"] : ["Off", "off"], el("label", { class: "check", style: "white-space:normal" }, on, `Let chat ask with ${settings.askWord}`), why));
+    step("4. Turn it on", settings.chatQuestions ? ["On", "on"] : ["Off", "off"], el("label", { class: "check", style: "white-space:normal" }, on, "Let chat use him, by typing !isac and a question"), why));
   refresh(); showTrial(); return page;
 }
 
@@ -311,7 +311,9 @@ function setup() {
     step("Questions", ["On", "on"],
       el("p", {}, `Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web if he needs to, and posts the answer in chat.`),
       tick("answersInChat", "Post answers to my questions in chat. Untick to only see them here"),
-      el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { tab = "Chat"; draw(); } }, settings.chatQuestions ? "Chat can ask too. Change that" : "Let chat ask too"))),
+      el("label", { class: "check", style: "white-space:normal" }, el("input", { type: "checkbox", id: "chat-switch", checked: settings.chatQuestions, onchange: (e) => { if (e.target.checked && !notesReady()) { e.target.checked = false; tab = "Chat"; draw(); return toast("Fill in the Chat tab first."); } save({ chatQuestions: e.target.checked }); if (!e.target.checked) dismiss(); draw(); } }), "Let chat use him, by typing !isac and a question"),
+      el("p", { class: "dim small" }, "Off means chat can't reach him at all. On means they can ask, and nothing's answered until you say so. They can never run commands."),
+      el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { tab = "Chat"; draw(); } }, "What he can tell chat"))),
     step("Trusted helpers", settings.helpers.length ? [String(settings.helpers.length), "on"] : ["Nobody", "off"],
       el("p", {}, `Someone you trust to look after him from your chat. They can type ${settings.chatWord} status, put him on standby, wake him, and run your own commands. They can't ban, raid, run ads, change your title or use your Claude.`),
       ...settings.helpers.map((h) => el("div", { class: "item" }, el("p", {}, h.login), el("button", { class: "ghost", onclick: () => { save({ helpers: settings.helpers.filter((x) => x !== h) }); draw(); } }, "Remove"))),

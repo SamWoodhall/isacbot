@@ -15,10 +15,13 @@ export const onQuestions = (fn) => (changed = fn);
 export const questions = () => { const now = Date.now(); waiting = waiting.filter((q) => now - q.at < 20 * 60000); return waiting; };
 export function dismiss(q) { waiting = q ? waiting.filter((x) => x !== q) : []; changed(); }
 
-// Returns true if it was an !ask message. Mods and viewers are treated the same.
+// Returns true if it was a question from chat (!isac or !ask). It can only ever be a question, never a command.
+// Mods and viewers are treated the same.
 export function askFromChat(m) {
-  const word = settings.askWord.toLowerCase(), t = m.text.trim(), low = t.toLowerCase();
-  if (!settings.chatQuestions || !notesReady() || !(low === word || low.startsWith(word + " "))) return false;
+  const t = m.text.trim(), low = t.toLowerCase();
+  if (!settings.chatQuestions || !notesReady()) return false; // the switch: off means chat can't reach him at all
+  const word = [settings.askWord, settings.chatWord, ...(settings.chatWord === "!isaac" ? ["!isac"] : [])].map((w) => w.toLowerCase()).find((w) => w && (low === w || low.startsWith(w + " ")));
+  if (!word) return false;
   const text = t.slice(word.length).replace(/\s+/g, " ").trim().slice(0, 300);
   if (text.length < 4 || blocked(text)) return true;
   if (Date.now() - (lastAsked.get(m.userId) || 0) < 60000) return true;

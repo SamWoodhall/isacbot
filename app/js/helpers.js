@@ -19,7 +19,7 @@ export async function helperAsks(text, m, app) {
   if (t === "mic on") { app.mic(true); return "Turning the mic on."; }
   if (t === "mic off") { app.mic(false); return "Mic off."; }
   if (t === "obs") { app.obs(); return "Reconnecting to OBS."; }
-  if (t === "questions on" || t === "questions off") { const on = t.endsWith("on"); if (on && !notesReady()) return "The streamer needs to fill in the Chat tab first."; save({ chatQuestions: on }); app.draw(); return on ? `Chat can ask with ${settings.askWord}.` : "Chat questions are off."; }
+  if (t === "questions on" || t === "questions off") { const on = t.endsWith("on"); if (on && !notesReady()) return "The streamer needs to fill in the Chat tab first."; save({ chatQuestions: on }); app.draw(); if (!on) dismiss(); return on ? "Chat can ask with !isac." : "Chat questions are off."; }
   if (t === "clear") { const n = questions().length; dismiss(); return `Cleared ${n} question${n === 1 ? "" : "s"}.`; }
   if (t === "restart claude") { await api("restart-claude", {}); app.warm(); return "Claude restarted."; }
   if (t.startsWith("run ")) {
