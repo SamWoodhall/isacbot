@@ -46,7 +46,7 @@ ${links.length ? `\nLinks for use_link:\n${links.join("\n")}\n` : ""}
 Actions:
 ${list.join("\n")}`;
 }
-const request = () => ({ slot: "live", system: systemPrompt(), model: settings.model, schema: SCHEMA });
+const request = () => ({ slot: "live", system: systemPrompt(), schema: SCHEMA });
 export const warmUp = () => api("warm", request()).catch(() => {});
 
 export async function ask({ text, by, via, others }) {

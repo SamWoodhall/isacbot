@@ -62,8 +62,13 @@ Two addresses help you, in a browser or with `curl`:
 He answers "Hey Isaac, when's the next Division update?" in chat. A second Claude does this. It can search the web and has no actions, so nothing it reads can make ISAC do anything.
 
 - `answersInChat` (on by default): post his answers in chat, or only show them in the app.
-- `chatQuestions` (off by default): viewers can type `!ask`, or whatever `askWord` says. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`.
-- `chatFacts`: what chat can be told, such as PC specs, schedule and socials. Anything here can end up in public chat, so nothing private. Offer to fill this in with him.
+- `chatQuestions` (off by default): viewers can type `!ask`, or whatever `askWord` says. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`. He turns this on himself, on the Chat tab.
+- `chatNotes`: the only things chat can be told about him. Keys: `name`, `streams`, `likes`, `schedule`, `setup`, `links`, `extra`.
+- `chatOffLimits`: words that are never answered. The app checks these itself and doesn't send them to Claude. Treat this list as private.
+
+**If he asks you to help fill in `chatNotes`:** ask him, and write only what he tells you in that conversation. Don't use anything you remember about him, or find in his files, and never include his real name, location, age, family, relationships, health, work or money. Read the finished notes back and get his yes. Then have him test them with "Try it as chat", including some questions that should be refused.
+
+How chat questions are kept safe: the Claude with his notes can't search the web, and the one that searches never sees his notes. Each question starts fresh. The app then drops any answer that has contact details, an off-limits word, or a mention of him from the searching side. Don't try to loosen this or pass `knowledge` into it.
 
 **Trusted helpers** (`helpers`) can look after ISAC from chat with `!isaac status`, `standby`, `wake`, `mic on/off`, `obs` and `run` plus a command name. He adds them himself on the Set up tab, which looks up the right Twitch id. Don't add anyone for him.
 

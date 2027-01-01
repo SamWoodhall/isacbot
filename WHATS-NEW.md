@@ -1,4 +1,6 @@
 - He's called ISAC now. You still say "Hey Isaac"
 - Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web and answers in chat
-- Chat can ask too, with !ask. Turn it on in Set up, then say "Hey Isaac, answer that" when you want it answered
+- Chat can ask too, with !ask. Set it up on the new Chat tab, then say "Hey Isaac, answer that" when you want it answered
+- He only tells chat what you've written down for him, and you can test him as chat first
 - Add a trusted helper in Set up, so a friend can look after him from your chat
+- Everything runs on Claude's Haiku model, to go easier on your plan

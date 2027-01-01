@@ -3,7 +3,7 @@
 import { settings, save, api } from "./store.js";
 import { runCommand } from "./runner.js";
 import { lowest } from "./actions.js";
-import { dismiss, questions } from "./answers.js";
+import { dismiss, questions, notesReady } from "./answers.js";
 
 export const isHelper = (m) => (settings.helpers || []).some((h) => h?.id && h.id === m.userId);
 const HELP = "status, standby, wake, mic on, mic off, obs, questions on, questions off, clear, restart claude, or run and a command name";
@@ -19,7 +19,7 @@ export async function helperAsks(text, m, app) {
   if (t === "mic on") { app.mic(true); return "Turning the mic on."; }
   if (t === "mic off") { app.mic(false); return "Mic off."; }
   if (t === "obs") { app.obs(); return "Reconnecting to OBS."; }
-  if (t === "questions on" || t === "questions off") { const on = t.endsWith("on"); save({ chatQuestions: on }); app.draw(); return on ? `Chat can ask with ${settings.askWord}.` : "Chat questions are off."; }
+  if (t === "questions on" || t === "questions off") { const on = t.endsWith("on"); if (on && !notesReady()) return "The streamer needs to fill in the Chat tab first."; save({ chatQuestions: on }); app.draw(); return on ? `Chat can ask with ${settings.askWord}.` : "Chat questions are off."; }
   if (t === "clear") { const n = questions().length; dismiss(); return `Cleared ${n} question${n === 1 ? "" : "s"}.`; }
   if (t === "restart claude") { await api("restart-claude", {}); app.warm(); return "Claude restarted."; }
   if (t.startsWith("run ")) {

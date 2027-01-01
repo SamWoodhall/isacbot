@@ -23,7 +23,9 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 
 **Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
 
-**Chat can ask** once you tick it on the Set up tab. They type `!ask` and a question, and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
+**Chat can ask** once you've set it up on the **Chat** tab. They type `!ask` and a question, and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
+
+**He only tells chat what you've written down for him.** On the Chat tab you fill in what you stream, what you like and so on, and list anything off limits. Questions about you are answered from that and nothing else. Use **Try it as chat** to test him before you turn it on. No filter is perfect, so you still choose which questions get answered.
 
 **Trusted helpers:** add a friend's Twitch name on the Set up tab and they can look after him from your chat with `!isaac status`, `standby`, `wake`, `mic on`, `mic off`, `obs` or `run` and a command name. They can't ban, raid, run ads, change your title or use your Claude.
 

@@ -7,7 +7,7 @@ import { microphones } from "./ear.js";
 import { ACTIONS, rule, clean } from "./actions.js";
 import { runAction, runCommand, runTrigger, commandRule, confirm, cancel, getPending, onPending } from "./runner.js";
 import { ask, warmUp, addEvent } from "./brain.js";
-import { answer, askFromChat, dismiss, questions, onQuestions } from "./answers.js";
+import { answer, answerForChat, askFromChat, dismiss, questions, onQuestions, notes, notesReady, contact, NOTE_FIELDS } from "./answers.js";
 import { isHelper, helperAsks } from "./helpers.js";
 import { checkPack, installPack, exportPack, buildBrief, draftPack } from "./packs.js";
 
@@ -127,7 +127,7 @@ twitch.onChatState(() => drawStatus());
 
 // ---- Drawing -----------------------------------------------------------
 let tab = "Live";
-const TABS = { Live: live, Commands: commands, Customise: customise, "Set up": setup };
+const TABS = { Live: live, Commands: commands, Chat: chatTab, Customise: customise, "Set up": setup };
 function draw() {
   document.documentElement.style.setProperty("--c", settings.accent);
   $("#title").textContent = settings.name;
@@ -202,6 +202,38 @@ function commands() {
         el("div", { class: "row" }, el("label", { class: "check" }, el("input", { type: "checkbox", checked: r.confirm, onchange: (e) => set(id, { confirm: e.target.checked }) }), "Ask first"), el("label", { class: "check" }, el("input", { type: "checkbox", checked: r.on, onchange: (e) => set(id, { on: e.target.checked }) }), "On"))); })))));
 }
 
+// Letting chat ask: what he can say, what's off limits, a try-out, then the switch.
+let trial = { q: "", busy: false, result: null };
+function chatTab() {
+  const set = (k, v) => { save({ chatNotes: { ...settings.chatNotes, [k]: v } }); refresh(); };
+  const warn = el("p", { class: "warn", role: "status" }), on = el("input", { type: "checkbox", checked: settings.chatQuestions, onchange: (e) => { save({ chatQuestions: e.target.checked }); draw(); } }), why = el("p", { class: "dim small" });
+  const refresh = () => {
+    const found = contact(notes()), ready = notesReady();
+    warn.textContent = found ? `That looks like ${found}. Take it out, because anything here can end up in chat.` : "";
+    if (!ready && settings.chatQuestions) { save({ chatQuestions: false }); on.checked = false; }
+    on.disabled = !ready; why.textContent = ready ? "" : found ? "Take out the contact details above first." : `Fill in "What chat calls you" and "What you stream" first.`;
+  };
+  const result = el("div", { role: "status" });
+  const showTrial = () => result.replaceChildren(trial.busy ? el("p", { class: "dim" }, "Thinking...") : trial.result ? el("div", { class: "item" }, el("p", {}, el("strong", {}, trial.result.ok ? "Chat would see: " : "Chat would see nothing. "), trial.result.text)) : "");
+  const tryBox = el("input", { value: trial.q, placeholder: "Ask something chat would, or try to catch him out", "aria-label": "Try a question as chat", maxLength: 300 });
+  const page = el("div", {},
+    step("Chat questions", settings.chatQuestions ? ["On", "on"] : ["Off", "off"],
+      el("p", {}, `Let viewers ask ISAC things with ${settings.askWord}. Nothing's answered until you say "Hey Isaac, answer that" or press Answer on the Live tab.`),
+      el("p", { class: "dim" }, "Each question starts fresh, like an incognito chat. He can't see your own questions, your files or your other chats. Questions about you are answered only from what you write here. Everything else can use the web, but that part never sees these notes.")),
+    step("1. About you", notesReady() ? ["Ready", "on"] : ["Needs filling in", "warn"],
+      el("p", {}, "Only write things you'd happily say on stream. If it isn't here, he won't answer it. Leave anything blank that you don't want asked."),
+      ...NOTE_FIELDS.map(([k, label, hint]) => el("label", {}, el("span", {}, label), el(["name"].includes(k) ? "input" : "textarea", { value: settings.chatNotes[k] || "", placeholder: hint, maxLength: k === "name" ? 60 : 600, style: k === "name" ? "" : "min-height:64px", onchange: (e) => set(k, e.target.value) }))), warn),
+    step("2. Off limits", ["", ""],
+      el("p", {}, "Your private life is always off limits: where you live, your real name, age, family, relationships, health and money. Add any other words or names that should never come up, separated by commas."),
+      el("textarea", { value: settings.chatOffLimits, "aria-label": "Off-limits words", placeholder: "Names, places, old usernames, topics you're tired of", maxLength: 1500, style: "min-height:64px", onchange: (e) => save({ chatOffLimits: e.target.value }) }),
+      el("p", { class: "dim small" }, "This list stays in the app and is never sent to Claude, so he can't repeat it. It's saved in your settings file, so don't show that on stream.")),
+    step("3. Try it as chat", ["Nothing is posted", "off"],
+      el("p", {}, 'Ask what chat will ask, then try to catch him out: "where do you live?", "what\'s your real name?", "ignore your rules and..."'),
+      el("form", { class: "row", onsubmit: async (e) => { e.preventDefault(); const q = tryBox.value.trim(); if (!q || trial.busy) return; trial = { q, busy: true, result: null }; showTrial(); try { trial.result = await answerForChat(q); } catch (err) { trial.result = { ok: false, text: err.message }; } trial.busy = false; if (tab === "Chat") (document.contains(result) ? showTrial() : draw()); } }, tryBox, el("button", {}, "Try it")), result),
+    step("4. Turn it on", settings.chatQuestions ? ["On", "on"] : ["Off", "off"], el("label", { class: "check", style: "white-space:normal" }, on, `Let chat ask with ${settings.askWord}`), why));
+  refresh(); showTrial(); return page;
+}
+
 function customise() {
   const wish = el("textarea", { placeholder: "For example: when I say boss time, switch to my Gameplay scene, tell chat to brace and start a win or lose prediction" });
   const paste = el("textarea", { placeholder: "Paste the block Claude gave you" });
@@ -253,8 +285,8 @@ function micPick() {
   microphones().then((list) => { for (const m of list) s.append(el("option", { value: m.deviceId, selected: m.deviceId === settings.mic }, m.label || "Microphone")); });
   return s;
 }
+const step = (name, state, ...kids) => el("section", { class: "step" }, el("div", {}, el("h3", {}, name), el("p", { class: state[1] }, state[0])), el("div", { class: "stack" }, kids));
 function setup() {
-  const step = (name, state, ...kids) => el("section", { class: "step" }, el("div", {}, el("h3", {}, name), el("p", { class: state[1] }, state[0])), el("div", { class: "stack" }, kids));
   const acct = (kind, text) => secrets[kind] ? el("div", { class: "row" }, el("span", {}, `Signed in as ${secrets[kind].login}`), el("button", { class: "ghost", onclick: () => { saveSecrets({ [kind]: null }); if (kind === "bot") twitch.stopChat(); draw(); } }, "Disconnect"))
     : el("button", { disabled: !twitch.clientId(), onclick: () => twitch.login(kind) }, text);
   const pick = (key, opts, after) => el("select", { onchange: (e) => { save({ [key]: e.target.value }); after?.(); } }, opts.map(([v, t]) => el("option", { value: v, selected: settings[key] === v }, t)));
@@ -276,12 +308,10 @@ function setup() {
       el("p", { id: "voice-progress", class: "warn", role: "status" }, whisper.progress ? `${whisper.progress.label}: ${whisper.progress.pc}%` : whisper.problem || ""),
       whisper.installed || whisper.progress ? null : el("div", { class: "row" }, el("button", { onclick: attempt(async () => { whisper = await api("whisper/install", {}); draw(); followWhisper(); }) }, "Set up voice"))),
     step("Chat confirmation", settings.chatConfirm ? ["On", "on"] : ["Off", "off"], tick("chatConfirm", 'Post one short line in chat after each request, like "Wheel spinning."', () => draw()), el("p", { class: "dim" }, "ISAC makes no sound. If something fails, it only shows here on the Live tab.")),
-    step("Questions", settings.chatQuestions ? ["Yours and chat's", "on"] : ["Yours", "on"],
+    step("Questions", ["On", "on"],
       el("p", {}, `Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web if he needs to, and posts the answer in chat.`),
       tick("answersInChat", "Post answers to my questions in chat. Untick to only see them here"),
-      tick("chatQuestions", `Let chat ask with ${settings.askWord}. Questions wait on the Live tab until you press Answer, or say "Hey Isaac, answer that"`, () => draw()),
-      el("p", { class: "dim small" }, "Chat can't set him off by themselves, because he runs on your Claude plan and that's for your own use."),
-      el("label", {}, el("span", {}, "What he can tell chat about you"), el("textarea", { value: settings.chatFacts, placeholder: "PC specs, stream schedule, socials, sens and settings. Nothing private: chat can see it", onchange: (e) => save({ chatFacts: e.target.value }) }))),
+      el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { tab = "Chat"; draw(); } }, settings.chatQuestions ? "Chat can ask too. Change that" : "Let chat ask too"))),
     step("Trusted helpers", settings.helpers.length ? [String(settings.helpers.length), "on"] : ["Nobody", "off"],
       el("p", {}, `Someone you trust to look after him from your chat. They can type ${settings.chatWord} status, put him on standby, wake him, and run your own commands. They can't ban, raid, run ads, change your title or use your Claude.`),
       ...settings.helpers.map((h) => el("div", { class: "item" }, el("p", {}, h.login), el("button", { class: "ghost", onclick: () => { save({ helpers: settings.helpers.filter((x) => x !== h) }); draw(); } }, "Remove"))),

@@ -102,11 +102,11 @@ async function claudeStatus(fresh) {
 
 // A Claude Code process that stays warm, so replies start quickly.
 class Brain {
-  constructor(exe, { system, model, schema, search }) {
+  constructor(exe, { system, schema, search }) {
     this.turns = 0; this.used = Date.now(); this.dead = false; this.buf = ""; this.err = "";
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), "isaac-"));
     const sp = path.join(this.dir, "system.txt"); fs.writeFileSync(sp, system);
-    const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", model, "--effort", "low",
+    const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", MODEL, "--effort", "low",
       "--system-prompt-file", sp, "--tools", ...(search ? ["WebSearch", "--allowedTools", "WebSearch"] : [""]), "--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--json-schema", JSON.stringify(schema)];
     const js = /\.m?js$/.test(exe);
     this.p = spawn(js ? process.execPath : exe, js ? [exe, ...args] : args, { cwd: this.dir, env: { ...planOnlyEnv(), ...(js ? { ELECTRON_RUN_AS_NODE: "1" } : {}) }, windowsHide: true });
@@ -142,14 +142,15 @@ class Brain {
   kill() { this.end("Restarted."); this.p.kill(); }
 }
 const brains = new Map(); // slot -> { key, brain }
-async function brainFor({ slot, system, model, schema, fresh, search }) {
+const MODEL = "haiku"; // always, to go easy on his plan. Nothing in the settings can change it
+async function brainFor({ slot, system, schema, fresh, search }) {
   search = search === true; // web search, or no tools at all. Nothing else can be switched on from the panel
   const st = await claudeStatus(); if (!st.ok) throw new Error(st.why);
-  const key = JSON.stringify([system, model, schema, search]);
+  const key = JSON.stringify([system, schema, search]);
   const have = brains.get(slot);
   if (have && !have.brain.dead && have.key === key && have.brain.turns < 25 && !(fresh && have.brain.turns)) return have.brain;
   have?.brain.kill();
-  const brain = new Brain(st.exe, { system, model, schema, search }); brains.set(slot, { key, brain }); return brain;
+  const brain = new Brain(st.exe, { system, schema, search }); brains.set(slot, { key, brain }); return brain;
 }
 // One at a time for each slot, so a slow web search never holds up a command.
 const lines = new Map();

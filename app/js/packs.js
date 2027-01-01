@@ -153,7 +153,7 @@ ${JSON.stringify(exportPack(), null, 1)}
 // "Ask for a change" on the Customise tab.
 export async function draftPack(wish, trouble) {
   const out = await api("ask", {
-    slot: "builder", model: settings.builderModel, fresh: !trouble,
+    slot: "builder", fresh: !trouble,
     system: (await buildBrief()) + '\n\nYou are answering inside ISAC, so there is no conversation. Don\'t ask questions: choose sensible details. Return "summary" (one or two plain sentences on what you made and how to use it, or why it can\'t be done) and "pack" (the pack as JSON text, or an empty string if it can\'t be done).',
     schema: { type: "object", required: ["summary", "pack"], additionalProperties: false, properties: { summary: { type: "string" }, pack: { type: "string" } } },
     text: trouble ? `That pack had problems. Fix them and send the whole pack again:\n${trouble.join("\n")}` : wish,

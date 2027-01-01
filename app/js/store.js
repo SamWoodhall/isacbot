@@ -4,8 +4,6 @@ export const DEFAULTS = {
   name: "ISAC",
   wakePhrases: ["hey isaac", "ok isaac", "yo isaac"],
   knowledge: "",
-  model: "haiku",
-  builderModel: "sonnet",
   practice: true,
   standby: false,
   listenWhen: "obs", // obs | launch | manual
@@ -15,7 +13,8 @@ export const DEFAULTS = {
   answersInChat: true, // post answers to his questions in chat. Off = only shown in the app
   chatQuestions: false, // let chat ask with askWord. They wait until he says "answer that"
   askWord: "!ask",
-  chatFacts: "", // what chat can be told: specs, schedule, socials
+  chatNotes: {}, // what chat can be told, filled in on the Chat tab. Public: see NOTE_FIELDS in answers.js
+  chatOffLimits: "", // words that are never answered. Checked by the app, never sent to Claude
   helpers: [], // trusted helpers: [{ id, login }], added on the Set up tab
   commandsFrom: "bot", // who types commands like !spin: bot | streamer
   chatWord: "!isaac",
@@ -41,7 +40,7 @@ export async function api(path, body, method = "POST") {
 }
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
-export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); if (settings.name === "Isaac") settings.name = "ISAC"; listeners.forEach((f) => f()); }
+export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); if (settings.name === "Isaac") settings.name = "ISAC"; delete settings.model; delete settings.builderModel; listeners.forEach((f) => f()); }
 let saving;
 export function save(patch = {}) {
   Object.assign(settings, patch); clearTimeout(saving);
