@@ -1,23 +1,23 @@
-# Isaac: instructions for Claude
+# ISAC: instructions for Claude
 
-Isaac replaces the guides in this folder when he updates. Keep your own notes in `NOTES.md`. He never replaces `my-isaac.json`.
+ISAC replaces the guides in this folder when he updates. Keep your own notes in `NOTES.md`. He never replaces `my-isaac.json`.
 
-You are helping a Twitch streamer connect Isaac to a stream setup they already have. Isaac is a voice commander: they say "Hey Isaac, spin the wheel" and it happens, with one short confirmation in chat. He makes no sound and doesn't hold conversations, so don't add a voice or small talk. Answering questions in chat may come in a later version. If you haven't yet, read `ABOUT-ISAAC.md` for the full picture, including what hasn't been tested. Then read this file fully before changing anything.
+You are helping a Twitch streamer connect ISAC to a stream setup they already have. ISAC is a voice commander: they say "Hey Isaac, spin the wheel" and it happens, with one short confirmation in chat. He makes no sound, so don't add a voice. He also answers questions in chat, searching the web when he needs to. If you haven't yet, read `ABOUT-ISAAC.md` for the full picture, including what hasn't been tested. Then read this file fully before changing anything.
 
 ## The one rule
-**Their existing setup works. Connect to it, don't replace it.** Isaac presses the buttons they already have. If `!spin` spins a wheel that picks a scene, Isaac runs `!spin`. He doesn't get his own wheel.
+**Their existing setup works. Connect to it, don't replace it.** ISAC presses the buttons they already have. If `!spin` spins a wheel that picks a scene, ISAC runs `!spin`. He doesn't get his own wheel.
 
 ## Say this first
 Before you look at or change anything, tell the streamer in your own words, in a short, friendly message:
 
-- **What this is:** Isaac is a voice commander for his stream. He says "Hey Isaac" and what he wants, Isaac does it, and a short confirmation goes in chat. Isaac never talks back.
-- **How it works:** it runs on his PC and his own Claude plan. Isaac acts through a bot account and presses the buttons his setup already has. Nothing he's built gets replaced.
-- **It comes with design choices and ideas:** Isaac puts nothing on stream by himself. The recommended look is a single waveform bar that runs across his HUD, or across his chat window, whenever Isaac is active. Say that it's a starting point, he can change any of it, and you'll suggest the cleanest spot once you've seen his HUD.
+- **What this is:** ISAC is a voice commander for his stream. He says "Hey Isaac" and what he wants, ISAC does it, and a short confirmation goes in chat. ISAC never talks back.
+- **How it works:** it runs on his PC and his own Claude plan. ISAC acts through a bot account and presses the buttons his setup already has. Nothing he's built gets replaced.
+- **It comes with design choices and ideas:** ISAC puts nothing on stream by himself. The recommended look is a single waveform bar that runs across his HUD, or across his chat window, whenever ISAC is active. Say that it's a starting point, he can change any of it, and you'll suggest the cleanest spot once you've seen his HUD.
 - **What happens next:** you'll look through his setup without changing anything, show him a plan, and wait for his yes.
 
 Then list the recommendations you'd start with: spin the wheel, game scene, full screen cam, start a poll, pin a message and clip that. Ask if there's anything else he'd love to say out loud.
 
-## First job: connect Isaac
+## First job: connect ISAC
 Work through this in order. Don't skip step 3.
 
 1. **Look at their setup.** Ask where it lives (HUD, bot, wheel, scene switcher), or search the folder they point you at. Read only. Look for: chat commands (`!spin`), Streamer.bot actions, OBS scene, source and hotkey names, local ports and endpoints (`listen(`, `localhost`, `ws://`), and the HUD's HTML and how it loads.
@@ -34,18 +34,18 @@ Work through this in order. Don't skip step 3.
 3. **Show them the map** in plain words: what they say, what happens, and which of their files you'd touch. Get a yes before you edit any of THEIR files. You can edit `my-isaac.json` freely.
 4. **Write `my-isaac.json`** (copy `my-isaac.example.json` if it's missing). Remove example links and commands that aren't real.
 5. **Build the waveform bar.** Follow `HUD-GUIDE.md`: offer him the design choices, get his pick, back up the HUD file, then build it.
-6. **Tell Isaac what their tools do** (see "Their setup to Isaac"), so he knows the wheel landed on full screen.
+6. **Tell ISAC what their tools do** (see "Their setup to ISAC"), so he knows the wheel landed on full screen.
 7. **Check it:** open `http://localhost:4747/api/check`, then test each command (see "Testing"). Tell them what you connected, what they can now say, and anything you couldn't connect.
 
 ## How it fits together
 ```
-mic -> Whisper on this PC -> wake phrase -> Isaac -> Claude Code (their plan) -> actions
+mic -> Whisper on this PC -> wake phrase -> ISAC -> Claude Code (their plan) -> actions
                                                                    |
         Twitch API / OBS WebSocket / their tools (links) <---------+--> HUD signals (/events)
 ```
-- Isaac is a Windows app. While it's running, it answers at `http://localhost:4747`, on this PC only.
+- ISAC is a Windows app. While it's running, it answers at `http://localhost:4747`, on this PC only.
 - The app must be running, but its window can be closed: it stays by the clock.
-- Isaac's brain is Claude Code, signed in with their own Claude plan. The app strips API keys and refuses to run on paid API billing.
+- ISAC's brain is Claude Code, signed in with their own Claude plan. The app strips API keys and refuses to run on paid API billing.
 
 | In this folder | What it is |
 |---|---|
@@ -58,8 +58,17 @@ Two addresses help you, in a browser or with `curl`:
 - `http://localhost:4747/api/check` checks the settings file and lists any problems
 - `http://localhost:4747/api/check?actions` lists every action and its inputs
 
+## Questions
+He answers "Hey Isaac, when's the next Division update?" in chat. A second Claude does this. It can search the web and has no actions, so nothing it reads can make ISAC do anything.
+
+- `answersInChat` (on by default): post his answers in chat, or only show them in the app.
+- `chatQuestions` (off by default): viewers can type `!ask`, or whatever `askWord` says. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`.
+- `chatFacts`: what chat can be told, such as PC specs, schedule and socials. Anything here can end up in public chat, so nothing private. Offer to fill this in with him.
+
+**Trusted helpers** (`helpers`) can look after ISAC from chat with `!isaac status`, `standby`, `wake`, `mic on/off`, `obs` and `run` plus a command name. He adds them himself on the Set up tab, which looks up the right Twitch id. Don't add anyone for him.
+
 ## Two accounts
-The **bot account** does everything a moderator can: chat, commands, pins, shoutouts, chat modes, timeouts, clips. The **main account** is optional and only has permission for what Twitch keeps for the channel owner: polls, predictions, title and category, ads, raids. Isaac never falls back from one to the other. Keep that separation.
+The **bot account** does everything a moderator can: chat, commands, pins, shoutouts, chat modes, timeouts, clips. The **main account** is optional and only has permission for what Twitch keeps for the channel owner: polls, predictions, title and category, ads, raids. ISAC never falls back from one to the other. Keep that separation.
 
 Check that their existing tools react to `!spin` when the **bot** types it. Some ignore other bots, or messages from the account they run on. Fixes, best first: allow the bot's name in that tool, call the tool through a link, or set `"commandsFrom": "streamer"` and have them reconnect the main account.
 
@@ -69,7 +78,7 @@ The panel saves here too, so re-read the file just before editing and keep keys 
 Put what each scene is for in `knowledge` ("Game = gameplay with small cam. Full = full screen cam"), so loose phrasing works.
 
 ### mishears
-Speech recognition gets names wrong. Common stream words are already handled. Fill `mishears` with the ones only this streamer has: games, scene names, friends, wheel options. Use what it wrongly hears on the left: `{ "devision": "Division", "tarkoff": "Tarkov" }`. When he says something didn't work, check the Live tab log: it shows what Isaac heard and what it sounded like.
+Speech recognition gets names wrong. Common stream words are already handled. Fill `mishears` with the ones only this streamer has: games, scene names, friends, wheel options. Use what it wrongly hears on the left: `{ "devision": "Division", "tarkoff": "Tarkov" }`. When he says something didn't work, check the Live tab log: it shows what ISAC heard and what it sounded like.
 
 ### commands
 ```json
@@ -85,23 +94,23 @@ Speech recognition gets names wrong. Common stream words are already handled. Fi
   ]
 }
 ```
-- `description` is how Isaac decides when to use it. Write "Use when the streamer asks to..." and include the words they'd really say.
+- `description` is how ISAC decides when to use it. Write "Use when the streamer asks to..." and include the words they'd really say.
 - `trigger` is optional: a chat word that runs instantly without Claude. `who` (`viewer`, `mod`, `streamer`) is who may type it. Leave `trigger` out if their existing bot already handles that word, or it'll fire twice.
 - `{name}` inserts an input. `{user}` is whoever ran it.
-- `"confirm": true` makes Isaac ask first. Off by default, because the streamer is the only one giving orders.
+- `"confirm": true` makes ISAC ask first. Off by default, because the streamer is the only one giving orders.
 
-### links (Isaac to their setup)
+### links (ISAC to their setup)
 HTTP: `{ "about": "...", "url": "http://127.0.0.1:3000/spin", "method": "POST", "headers": {}, "body": { "who": "{value}" } }`
 WebSocket: `{ "about": "...", "type": "websocket", "url": "ws://127.0.0.1:8080/", "message": { ... } }`
 
 `{value}` is filled from `use_link`'s `value` input. `about` is required. WebSocket links send one message and don't log in, so tools that need a password handshake need an HTTP route instead. Links can only be changed in this file, never from the panel.
 
-## Their setup to Isaac
+## Their setup to ISAC
 Any local program can send `POST http://localhost:4747/api/do` with the header `X-Isaac: 1` and one of:
 
 | Body | What it does |
 |---|---|
-| `{ "notice": "The wheel landed on full screen cam" }` | Isaac remembers it for the next request |
+| `{ "notice": "The wheel landed on full screen cam" }` | ISAC remembers it for the next request |
 | `{ "command": "boss_time", "inputs": { "boss": "Rogue" } }` | Runs a command |
 | `{ "action": "clip" }` | Runs one action |
 | `{ "ask": "switch to the full screen cam" }` | The same as the streamer asking |
@@ -110,18 +119,18 @@ It answers `{ "result": "..." }` or `{ "error": "..." }`. If a web page sends it
 
 **Never pass viewers' text into `ask`.** It has the streamer's full authority. Use `notice` for anything that includes viewer text.
 
-## If he wants something Isaac can't do
-Try a command, a link or a small script on their side first. If it needs a change to Isaac himself, tell him to ask whoever set Isaac up, and write the request out clearly for him to send. It can then arrive as an update.
+## If he wants something ISAC can't do
+Try a command, a link or a small script on their side first. If it needs a change to ISAC himself, tell him to ask whoever set ISAC up, and write the request out clearly for him to send. It can then arrive as an update.
 
 ## Testing
-1. Open Isaac from the Start menu and keep practice mode on. Twitch calls and links are written to the log and not sent. OBS and HUD signals are real.
+1. Open ISAC from the Start menu and keep practice mode on. Twitch calls and links are written to the log and not sent. OBS and HUD signals are real.
 2. Run a command without voice:
    `curl -X POST http://localhost:4747/api/do -H "X-Isaac: 1" -H "Content-Type: application/json" -d "{\"command\":\"spin_wheel\"}"`
 3. Test the wording: the same with `{"ask":"give the wheel a spin"}`. This uses their Claude plan.
-4. Links need practice mode off to really run. Ask first, because Isaac will then act on their real channel.
+4. Links need practice mode off to really run. Ask first, because ISAC will then act on their real channel.
 
 ## Don't
 - Put passwords, tokens or API keys in `my-isaac.json` or any file here. Twitch logins are kept encrypted by the app.
-- Open Isaac's address to the network, or edit the installed app. An update would replace your change.
-- Let viewers trigger Claude. This runs on a personal plan, for the streamer's own use.
+- Open ISAC's address to the network, or edit the installed app. An update would replace your change.
+- Let viewers trigger Claude, including by answering `!ask` automatically. This runs on a personal plan, for the streamer's own use.
 - Copy voices, logos or artwork from any game.

@@ -1,4 +1,4 @@
-// Isaac's local server. Runs on this PC only. No packages to install.
+// ISAC's local server. Runs on this PC only. No packages to install.
 //  - serves the control panel
 //  - talks to Claude through Claude Code, using the streamer's own plan login
 //  - passes signals to the HUD and takes requests from other local tools
@@ -82,19 +82,19 @@ const installClaude = () => (installing ??= new Promise((ok, no) => {
 }).finally(() => (installing = null)));
 // Runs check.js with the app's own engine, because this PC may not have Node.js.
 const checkFile = (args) => new Promise((ok) => execFile(process.execPath, [path.join(ROOT, "check.js"), ...args], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", ISAAC_DATA: DATA }, timeout: 20000, windowsHide: true }, (_e, out, err) => ok((out + err).trim())));
-// Only Isaac's own window gets the control panel. A normal browser gets the "you're signed in" page.
+// Only ISAC's own window gets the control panel. A normal browser gets the "you're signed in" page.
 const isApp = (req) => !!process.env.ISAAC_BROWSER || /\bIsaacApp\b/.test(req.headers["user-agent"] || "");
 let statusCache = null;
 async function claudeStatus(fresh) {
   if (!fresh && statusCache && Date.now() - statusCache.at < 60000) return statusCache.v;
   const exe = findClaude();
   let v;
-  if (!exe) v = { ok: false, why: "Isaac's link to Claude isn't installed yet." };
+  if (!exe) v = { ok: false, why: "ISAC's link to Claude isn't installed yet." };
   else {
     let s = {}; try { s = JSON.parse(await run(exe, ["auth", "status"])); } catch { /* unreadable */ }
     const plan = s.subscriptionType || null;
-    if (!s.loggedIn) v = { ok: false, login: true, why: "Isaac isn't signed in to Claude." };
-    else if (s.authMethod !== "claude.ai" && !plan) v = { ok: false, login: true, why: "Isaac is signed in with a paid API account. Sign in with your Claude plan instead." };
+    if (!s.loggedIn) v = { ok: false, login: true, why: "ISAC isn't signed in to Claude." };
+    else if (s.authMethod !== "claude.ai" && !plan) v = { ok: false, login: true, why: "ISAC is signed in with a paid API account. Sign in with your Claude plan instead." };
     else v = { ok: true, plan, exe };
   }
   statusCache = { at: Date.now(), v }; return v;
@@ -102,12 +102,12 @@ async function claudeStatus(fresh) {
 
 // A Claude Code process that stays warm, so replies start quickly.
 class Brain {
-  constructor(exe, { system, model, schema }) {
+  constructor(exe, { system, model, schema, search }) {
     this.turns = 0; this.used = Date.now(); this.dead = false; this.buf = ""; this.err = "";
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), "isaac-"));
     const sp = path.join(this.dir, "system.txt"); fs.writeFileSync(sp, system);
     const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", model, "--effort", "low",
-      "--system-prompt-file", sp, "--tools", "", "--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--json-schema", JSON.stringify(schema)];
+      "--system-prompt-file", sp, "--tools", ...(search ? ["WebSearch", "--allowedTools", "WebSearch"] : [""]), "--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--json-schema", JSON.stringify(schema)];
     const js = /\.m?js$/.test(exe);
     this.p = spawn(js ? process.execPath : exe, js ? [exe, ...args] : args, { cwd: this.dir, env: { ...planOnlyEnv(), ...(js ? { ELECTRON_RUN_AS_NODE: "1" } : {}) }, windowsHide: true });
     this.p.stdout.setEncoding("utf8"); this.p.stdout.on("data", (d) => this.read(d));
@@ -120,7 +120,7 @@ class Brain {
     while ((i = this.buf.indexOf("\n")) >= 0) {
       const line = this.buf.slice(0, i); this.buf = this.buf.slice(i + 1);
       let m; try { m = JSON.parse(line); } catch { continue; }
-      if (m.type === "system" && m.subtype === "init" && m.apiKeySource && m.apiKeySource !== "none") { this.end("Claude Code tried to use a paid API key, so Isaac stopped it."); this.kill(); }
+      if (m.type === "system" && m.subtype === "init" && m.apiKeySource && m.apiKeySource !== "none") { this.end("Claude Code tried to use a paid API key, so ISAC stopped it."); this.kill(); }
       if (m.type === "result") this.finish(m);
     }
   }
@@ -134,7 +134,7 @@ class Brain {
   send(text) {
     this.turns++; this.used = Date.now();
     return new Promise((ok, no) => {
-      this.job = { ok, no, t: setTimeout(() => { this.end("Claude took too long."); this.kill(); }, 120000) };
+      this.job = { ok, no, t: setTimeout(() => { this.end("Claude took too long."); this.kill(); }, 90000) };
       this.p.stdin.write(JSON.stringify({ type: "user", message: { role: "user", content: text } }) + "\n");
     });
   }
@@ -142,16 +142,20 @@ class Brain {
   kill() { this.end("Restarted."); this.p.kill(); }
 }
 const brains = new Map(); // slot -> { key, brain }
-async function brainFor({ slot, system, model, schema, fresh }) {
+async function brainFor({ slot, system, model, schema, fresh, search }) {
+  search = search === true; // web search, or no tools at all. Nothing else can be switched on from the panel
   const st = await claudeStatus(); if (!st.ok) throw new Error(st.why);
-  const key = JSON.stringify([system, model, schema]);
+  const key = JSON.stringify([system, model, schema, search]);
   const have = brains.get(slot);
   if (have && !have.brain.dead && have.key === key && have.brain.turns < 25 && !(fresh && have.brain.turns)) return have.brain;
   have?.brain.kill();
-  const brain = new Brain(st.exe, { system, model, schema }); brains.set(slot, { key, brain }); return brain;
+  const brain = new Brain(st.exe, { system, model, schema, search }); brains.set(slot, { key, brain }); return brain;
 }
-let line = Promise.resolve();
-const askClaude = (b) => { const j = line.then(async () => (await brainFor(b)).send(b.text)); line = j.catch(() => {}); return j; };
+// One at a time for each slot, so a slow web search never holds up a command.
+const lines = new Map();
+const askClaude = (b) => { const j = (lines.get(b.slot) || Promise.resolve()).then(async () => (await brainFor(b)).send(b.text)); lines.set(b.slot, j.catch(() => {})); return j; };
+// The question brains close after 10 quiet minutes to free their memory. The command one stays ready.
+setInterval(() => { for (const [slot, { brain }] of brains) if (slot !== "live" && !brain.job && !brain.dead && Date.now() - brain.used > 600000) { brain.kill(); brains.delete(slot); } }, 60000).unref();
 
 // ---- Live signals (Server-Sent Events) -------------------------------------
 const clients = { hud: new Set(), panel: new Set() };
@@ -183,12 +187,12 @@ async function callLink(name, data) {
 // ---- Requests from other tools: POST /api/do -----------------------------------
 const waiting = new Map(); let seq = 0;
 function relay(body) {
-  if (!clients.panel.size) return Promise.reject(Object.assign(new Error("Isaac's window isn't open."), { code: 503 }));
+  if (!clients.panel.size) return Promise.reject(Object.assign(new Error("ISAC's window isn't open."), { code: 503 }));
   const id = ++seq;
   return new Promise((ok, no) => {
     waiting.set(id, { ok, no });
     const [first] = clients.panel; first.write(`data: ${JSON.stringify({ type: "do", id, body })}\n\n`);
-    setTimeout(() => { if (waiting.delete(id)) no(new Error("Isaac didn't answer in time.")); }, 90000);
+    setTimeout(() => { if (waiting.delete(id)) no(new Error("ISAC didn't answer in time.")); }, 90000);
   });
 }
 
@@ -233,6 +237,7 @@ const server = http.createServer(async (req, res) => {
         return json(200, { text: await whisper.hear(whisper.wav(pcm), (url.searchParams.get("hints") || "").slice(0, 700)) });
       }
       if (p === "/api/ask" && req.method === "POST") return json(200, await askClaude(await body(req)));
+      if (p === "/api/restart-claude" && req.method === "POST") { for (const { brain } of brains.values()) brain.kill(); brains.clear(); statusCache = null; return json(200, { ok: true }); }
       if (p === "/api/warm" && req.method === "POST") { await brainFor(await body(req)); return json(200, { ok: true }); }
       if (p === "/api/signal" && req.method === "POST") {
         const m = await body(req);
@@ -254,10 +259,10 @@ export const url = ORIGIN + "/";
 export const start = () => new Promise((ok, no) => { server.once("error", no); server.listen(PORT, "127.0.0.1", () => { whisper.start(); ok(); }); });
 export function stop() { for (const { brain } of brains.values()) brain.kill(); whisper.stop(); server.closeAllConnections?.(); server.close(); }
 
-// "node server.js" runs Isaac without the app, for working on him.
+// "node server.js" runs ISAC without the app, for working on him.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await start().catch((e) => { console.error(e.message); process.exit(1); });
-  console.log("Isaac is running at " + url + " (set ISAAC_BROWSER=1 to open him in a browser)");
+  console.log("ISAC is running at " + url + " (set ISAAC_BROWSER=1 to open him in a browser)");
   for (const s of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(s, () => { stop(); process.exit(0); });
   process.on("exit", () => whisper.stop());
 }

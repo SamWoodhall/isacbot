@@ -10,8 +10,8 @@ export const onObsState = (fn) => (stateHandler = fn);
 const setState = (s, problem = "") => { if (s !== obsState || problem !== obsProblem) { const changed = s !== obsState; obsState = s; obsProblem = problem; stateHandler(s, changed); } };
 const isLocal = (a) => /^ws:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(a);
 const whyNot = () => isLocal(settings.obsAddress)
-  ? `Nothing answered at ${settings.obsAddress}. Check OBS is open on this PC, "Enable WebSocket server" is ticked and applied, and the port matches. Isaac tries again every 10 seconds.`
-  : "Isaac can only reach OBS on this PC. Set the address to ws://127.0.0.1:4455, even if OBS shows a different IP, then press Connect.";
+  ? `Nothing answered at ${settings.obsAddress}. Check OBS is open on this PC, "Enable WebSocket server" is ticked and applied, and the port matches. ISAC tries again every 10 seconds.`
+  : "ISAC can only reach OBS on this PC. Set the address to ws://127.0.0.1:4455, even if OBS shows a different IP, then press Connect.";
 
 const sha = async (t) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
 

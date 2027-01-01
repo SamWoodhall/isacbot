@@ -1,4 +1,4 @@
-// Packs: how Claude customises Isaac without touching code.
+// Packs: how Claude customises ISAC without touching code.
 // A pack is plain JSON. It is checked and previewed before anything changes.
 import { ACTIONS, clean, rule, lowest } from "./actions.js";
 import { commandRule } from "./runner.js";
@@ -45,7 +45,7 @@ export function checkPack(input) {
     if (!/^[a-z][a-z0-9_]{1,39}$/.test(c?.name || "")) problems.push(`${at}: the name must be lowercase letters, numbers and underscores.`);
     if (!c?.description || typeof c.description !== "string") problems.push(`${at}: needs a description.`);
     if (c?.trigger && !/^![\w-]{1,24}$/.test(c.trigger)) problems.push(`${at}: the trigger must look like !word.`);
-    if (c?.trigger && c.trigger.toLowerCase() === settings.chatWord.toLowerCase()) problems.push(`${at}: ${c.trigger} is already used to talk to Isaac.`);
+    if (c?.trigger && c.trigger.toLowerCase() === settings.chatWord.toLowerCase()) problems.push(`${at}: ${c.trigger} is already used to talk to ISAC.`);
     if (c?.who && !["viewer", "mod", "streamer"].includes(c.who)) problems.push(`${at}: who must be viewer, mod or streamer.`);
     if (!Array.isArray(c?.steps) || !c.steps.length || c.steps.length > 20) problems.push(`${at}: needs 1 to 20 steps.`);
     const lines = [], keys = Object.keys(c?.inputs || {});
@@ -92,13 +92,13 @@ export const catalogue = () => Object.entries(ACTIONS).map(([id, a]) => {
 // For a normal Claude chat. Claude Code should read CLAUDE.md instead.
 export async function buildBrief() {
   const scenes = await sceneNames();
-  return `# Isaac: brief for Claude
+  return `# ISAC: brief for Claude
 
-Isaac is a voice commander for a Twitch stream, running as a small app on the streamer's PC. The streamer says "${settings.wakePhrases[0]}" and asks for something. Claude works out what they want, Isaac does it through Twitch, OBS and the streamer's own tools, and one short confirmation goes in chat. Isaac makes no sound and doesn't hold conversations.
+ISAC is a voice commander for a Twitch stream, running as a small app on the streamer's PC. The streamer says "${settings.wakePhrases[0]}" and asks for something. Claude works out what they want, ISAC does it through Twitch, OBS and the streamer's own tools, and one short confirmation goes in chat. ISAC makes no sound and doesn't hold conversations.
 
-You are helping customise it by writing a PACK: one JSON code block the streamer pastes into Isaac's Customise tab, which checks and previews it before installing. Packs can't contain code.
+You are helping customise it by writing a PACK: one JSON code block the streamer pastes into ISAC's Customise tab, which checks and previews it before installing. Packs can't contain code.
 
-Start by saying in two or three plain sentences what Isaac does and what you can change (what Isaac should know, wake phrases, colour, switches, custom commands). Then ask what they'd like. When you know, reply with one complete JSON pack containing ONLY what changes, plus one line on how to use it.
+Start by saying in two or three plain sentences what ISAC does and what you can change (what ISAC should know, wake phrases, colour, switches, custom commands). Then ask what they'd like. When you know, reply with one complete JSON pack containing ONLY what changes, plus one line on how to use it.
 
 ## Pack format
 {
@@ -129,7 +129,7 @@ Everything except "isaacPack" is optional.
 
 ## Rules
 - Command names: lowercase letters, numbers, underscores.
-- "trigger" is optional: a chat word like !boss that runs instantly without Claude. "who" (viewer, mod or streamer) says who may type it, and is raised automatically if a step needs more. Asking Isaac by voice is always streamer only.
+- "trigger" is optional: a chat word like !boss that runs instantly without Claude. "who" (viewer, mod or streamer) says who may type it, and is raised automatically if a step needs more. Asking ISAC by voice is always streamer only.
 - {name} inserts an input. {user} is whoever ran it. For a trigger with several inputs, people separate them with |.
 - A command with the same name replaces the old one. "knowledge" and lists replace the whole value, so include what should stay.
 - Settings a pack can change: ${[...Object.keys(TEXT), ...Object.keys(NUMBERS), ...YESNO, ...LISTS, "accent", "mishears"].join(", ")}. accent is a hex colour. mishears fixes speech recognition: { "heard": "meant" }.
@@ -154,7 +154,7 @@ ${JSON.stringify(exportPack(), null, 1)}
 export async function draftPack(wish, trouble) {
   const out = await api("ask", {
     slot: "builder", model: settings.builderModel, fresh: !trouble,
-    system: (await buildBrief()) + '\n\nYou are answering inside Isaac, so there is no conversation. Don\'t ask questions: choose sensible details. Return "summary" (one or two plain sentences on what you made and how to use it, or why it can\'t be done) and "pack" (the pack as JSON text, or an empty string if it can\'t be done).',
+    system: (await buildBrief()) + '\n\nYou are answering inside ISAC, so there is no conversation. Don\'t ask questions: choose sensible details. Return "summary" (one or two plain sentences on what you made and how to use it, or why it can\'t be done) and "pack" (the pack as JSON text, or an empty string if it can\'t be done).',
     schema: { type: "object", required: ["summary", "pack"], additionalProperties: false, properties: { summary: { type: "string" }, pack: { type: "string" } } },
     text: trouble ? `That pack had problems. Fix them and send the whole pack again:\n${trouble.join("\n")}` : wish,
   });

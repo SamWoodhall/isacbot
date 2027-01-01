@@ -1,7 +1,7 @@
 // Settings live in my-isaac.json (safe to share, safe for Claude to edit).
 // Twitch logins and the OBS password are encrypted by Windows and kept by the app (main.js).
 export const DEFAULTS = {
-  name: "Isaac",
+  name: "ISAC",
   wakePhrases: ["hey isaac", "ok isaac", "yo isaac"],
   knowledge: "",
   model: "haiku",
@@ -12,6 +12,11 @@ export const DEFAULTS = {
   language: "en-GB",
   mic: "", // empty = the PC's default microphone
   chatConfirm: true, // post one short line in chat after each request
+  answersInChat: true, // post answers to his questions in chat. Off = only shown in the app
+  chatQuestions: false, // let chat ask with askWord. They wait until he says "answer that"
+  askWord: "!ask",
+  chatFacts: "", // what chat can be told: specs, schedule, socials
+  helpers: [], // trusted helpers: [{ id, login }], added on the Set up tab
   commandsFrom: "bot", // who types commands like !spin: bot | streamer
   chatWord: "!isaac",
   blockedWords: [],
@@ -31,12 +36,12 @@ export const secrets = { obsPassword: "", streamer: null, bot: null, channel: nu
 export async function api(path, body, method = "POST") {
   const r = await fetch("/api/" + path, body === undefined ? {} : { method, headers: { "Content-Type": "application/json", "X-Isaac": "1" }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || "Isaac's server isn't answering.");
+  if (!r.ok) throw new Error(d.error || "ISAC's server isn't answering.");
   return d;
 }
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
-export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); listeners.forEach((f) => f()); }
+export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); if (settings.name === "Isaac") settings.name = "ISAC"; listeners.forEach((f) => f()); }
 let saving;
 export function save(patch = {}) {
   Object.assign(settings, patch); clearTimeout(saving);

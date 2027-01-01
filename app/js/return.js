@@ -6,6 +6,6 @@
   try {
     const r = await fetch("/api/login-return", { method: "POST", headers: { "Content-Type": "application/json", "X-Isaac": "1" }, body: JSON.stringify({ hash, search }) });
     const d = await r.json(); if (!d.ok) throw 0;
-    head.textContent = /error=/.test(search) ? "Sign-in cancelled" : "All done"; text.textContent = "Go back to Isaac. You can close this tab.";
-  } catch { head.textContent = "Isaac didn't answer"; text.textContent = "Open Isaac, then connect the account again."; }
+    head.textContent = /error=/.test(search) ? "Sign-in cancelled" : "All done"; text.textContent = "Go back to ISAC. You can close this tab.";
+  } catch { head.textContent = "ISAC didn't answer"; text.textContent = "Open ISAC, then connect the account again."; }
 })();

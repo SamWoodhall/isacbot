@@ -1,13 +1,13 @@
 // The waveform on the Live tab. Control panel only: nothing here goes on stream.
 (() => {
-  let color = "#ff7a1a", name = "Isaac";
+  let color = "#ff7a1a", name = "ISAC";
   const parts = new Set();
   const send = (m) => {
     if (/^#[0-9a-f]{6}$/i.test(m.color || "")) color = m.color;
     if (m.name) name = m.name;
     parts.forEach((p) => p.signal(m));
   };
-  new EventSource("/events").onmessage = (e) => { try { send(JSON.parse(e.data)); } catch (err) { console.error("Isaac", err); } };
+  new EventSource("/events").onmessage = (e) => { try { send(JSON.parse(e.data)); } catch (err) { console.error("ISAC", err); } };
 
   const CSS = `:host{display:block;--c:var(--isaac-color,var(--live,#ff7a1a));--t:var(--isaac-text,#f7f1ea);--g:var(--isaac-background,rgba(14,13,12,.86));font-family:var(--isaac-font,Saira,"Arial Narrow",sans-serif);font-weight:500;color:var(--t)}*{box-sizing:border-box;margin:0}.box{background:var(--g);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}`;
   class Part extends HTMLElement {

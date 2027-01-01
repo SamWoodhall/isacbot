@@ -7,6 +7,8 @@ import { microphones } from "./ear.js";
 import { ACTIONS, rule, clean } from "./actions.js";
 import { runAction, runCommand, runTrigger, commandRule, confirm, cancel, getPending, onPending } from "./runner.js";
 import { ask, warmUp, addEvent } from "./brain.js";
+import { answer, askFromChat, dismiss, questions, onQuestions } from "./answers.js";
+import { isHelper, helperAsks } from "./helpers.js";
 import { checkPack, installPack, exportPack, buildBrief, draftPack } from "./packs.js";
 
 const $ = (s) => document.querySelector(s);
@@ -24,31 +26,50 @@ const copy = async (t, said) => { try { await (window.isaacApp ? isaacApp.ask("c
 const attempt = (fn) => async (e) => { e?.preventDefault?.(); try { await fn(e); } catch (err) { toast(err.message); log("error", err.message); } };
 
 const entries = []; let claude = { ok: false, why: "Checking..." }, partial = "", draft = null, drafting = false;
-onLog((l) => { entries.unshift(l); if (entries.length > 150) entries.pop(); drawLog(); });
+onLog((l) => { if (l.kind === "error") errorsSeen++; entries.unshift(l); if (entries.length > 150) entries.pop(); drawLog(); });
 
 // ---- Requests ---------------------------------------------------------
-let busy = 0;
+let busy = 0, errorsSeen = 0;
 const me = () => secrets.channel?.login || "the streamer";
 async function request(text, via, chatId, heard) {
   const t = text.trim(); if (!t) return;
   log("heard-line", `${via === "voice" ? "Heard" : "Asked"}: ${t}${heard && heard.raw !== t ? ` (sounded like "${heard.raw}")` : ""}`);
   if (getPending() && /^(yes |ok |okay )?(confirm|confirmed)\b/i.test(t)) return finish({ ok: true, text: await confirm() });
   if (getPending() && /^(cancel|never ?mind|abort)\b/i.test(t)) return finish({ ok: false, text: cancel() });
-  busy++; obs.overlay("state", { state: "working", line: t.slice(0, 140) });
+  busy++; const working = () => obs.overlay("state", { state: "working", line: t.slice(0, 140) }); working();
+  const keep = setInterval(working, 8000); // searches can take a while, so the bar stays up
   try { await finish(await ask({ text: t, by: me(), via, others: heard?.others }), chatId); }
   catch (e) { await finish({ ok: false, text: e.message }); }
-  finally { busy--; }
+  finally { busy--; clearInterval(keep); }
 }
-// Isaac is silent. The result is logged, with one short line in chat if it worked.
-async function finish({ ok, posted, text }, replyTo) {
-  log(ok ? "said" : "error", text);
+// ISAC is silent. The result is logged, with one short line in chat if it worked.
+async function finish({ ok, posted, text, answer: isAnswer, question, viewer, replyTo: theirs }, replyTo) {
+  log(ok ? "said" : "error", (viewer ? `To ${viewer}: ` : "") + text);
+  if (isAnswer) obs.overlay("answer", { question, answer: text, viewer });
   obs.overlay("state", { state: ok ? "done" : "failed", line: text });
-  if (ok && !posted && settings.chatConfirm) await twitch.sendChat(text, { replyTo }).catch((e) => log("error", e.message));
+  if (ok && !posted && (isAnswer ? settings.answersInChat || viewer : settings.chatConfirm)) await twitch.sendChat(text, { replyTo: theirs || replyTo }).catch((e) => log("error", e.message));
 }
+// Answers a viewer's question from the Live tab, without needing voice.
+async function answerNow(q) {
+  busy++; const working = () => obs.overlay("state", { state: "working", line: q.text.slice(0, 140) }); working(); const keep = setInterval(working, 8000);
+  try { await finish(await answer(q.text, q)); } catch (e) { await finish({ ok: false, text: e.message }); } finally { busy--; clearInterval(keep); }
+}
+// What a trusted helper can reach.
+const forHelper = {
+  status: () => `${[settings.name, about.version].filter(Boolean).join(" ")}: Claude ${claude.ok ? "ready" : "needs setup"}, OBS ${obs.obsState === "on" ? "connected" : "not connected"}, voice ${whisper.ready ? "ready" : "not ready"}, mic ${voice.listening ? "on" : "off"}${settings.standby ? ", on standby" : ""}, ${errorsSeen} error${errorsSeen === 1 ? "" : "s"} since he opened${update.stage === "ready" || update.stage === "downloaded" ? `, update ${update.version} waiting` : ""}.`,
+  standby: (on) => { if (!!settings.standby !== on) $("#standby").onclick(); }, mic: (on) => (on ? voice.startListening() : voice.stopListening()), obs: () => obs.startObs(), draw: () => draw(), warm: () => warmUp(),
+};
 twitch.onChat(async (m) => {
+  const t = m.text.trim(), low = t.toLowerCase();
+  const word = [settings.chatWord.toLowerCase(), ...(settings.chatWord === "!isaac" ? ["!isac"] : [])].find((w) => low === w || low.startsWith(w + " "));
+  if (word && m.role !== "streamer" && isHelper(m)) {
+    log("heard-line", `Helper ${m.name}: ${t.slice(word.length).trim() || "help"}`);
+    const reply = await helperAsks(t.slice(word.length), m, forHelper).catch((e) => e.message);
+    return twitch.sendChat(reply, { replyTo: m.id }).catch((e) => log("error", e.message));
+  }
   if (settings.standby) return;
-  const word = settings.chatWord.toLowerCase(), t = m.text.trim();
-  if (t.toLowerCase() === word || t.toLowerCase().startsWith(word + " ")) { if (m.role === "streamer") request(t.slice(word.length), "chat", m.id); return; }
+  if (word) { if (m.role === "streamer") request(t.slice(word.length), "chat", m.id); return; }
+  if (askFromChat(m)) return;
   runTrigger(m);
 });
 voice.setVoiceHandlers({
@@ -62,12 +83,13 @@ voice.setVoiceHandlers({
   state: (s) => { if (s === "awake") obs.overlay("state", { state: "listening" }); else if (!busy && !voice.listening) partial = ""; drawStatus(); drawHeard(); },
 });
 onPending(() => drawPending());
+onQuestions(() => drawQuestions());
 
 // Requests from his other tools (POST /api/do)
 async function fromTool({ id, body }) {
   let result = "", error;
   try {
-    if (settings.standby) throw new Error("Isaac is on standby.");
+    if (settings.standby) throw new Error("ISAC is on standby.");
     const ctx = { role: "streamer", by: "the setup" };
     if (typeof body.notice === "string") {
       const text = body.notice.slice(0, 300); addEvent(text); log("info", "Event: " + text); result = "Noted.";
@@ -93,7 +115,7 @@ function connectServer() {
     if (m.type === "settings-changed") { try { await loadSettings(); log("info", "Picked up changes to my-isaac.json."); draw(); warmUp(); } catch (err) { log("error", err.message); } }
   };
   s.onopen = () => { if (lost) { lost = false; log("info", "Reconnected."); checkClaude(); } };
-  s.onerror = () => { if (!lost) { lost = true; log("error", "Isaac has stopped. Quit and open him again."); } };
+  s.onerror = () => { if (!lost) { lost = true; log("error", "ISAC has stopped. Quit and open him again."); } };
 }
 async function checkClaude(fresh) { try { claude = await api("claude" + (fresh ? "?fresh" : "")); } catch (e) { claude = { ok: false, why: e.message }; } if (claude.ok) warmUp(); drawStatus(); if (tab === "Set up") draw(); }
 
@@ -111,16 +133,16 @@ function draw() {
   $("#title").textContent = settings.name;
   $("#tabs").replaceChildren(...Object.keys(TABS).map((t) => el("button", { "aria-current": t === tab ? "page" : null, onclick: () => { tab = t; draw(); } }, t)));
   $("#standby").textContent = settings.standby ? "Wake up" : "Standby";
-  $("#standby").title = settings.standby ? "" : "Stops Isaac doing anything until you wake him";
+  $("#standby").title = settings.standby ? "" : "Stops ISAC doing anything until you wake him";
   $("#banner").replaceChildren(settings.standby ? el("div", {}, `${settings.name} is on standby and won't do anything.`)
     : settings.practice ? el("div", {}, "Practice mode: nothing reaches your Twitch channel.", el("button", { class: "ghost", onclick: goLive }, "Go live")) : "");
   $("#view").replaceChildren(TABS[tab]());
-  drawStatus(); drawLog(); drawPending(); drawHeard();
+  drawStatus(); drawLog(); drawPending(); drawQuestions(); drawHeard();
 }
 $("#standby").onclick = () => { const s = !settings.standby; save({ standby: s }); if (s) { voice.stopListening(); cancel(); obs.overlay("state", { state: "idle" }); } else if (settings.listenWhen === "launch" || (settings.listenWhen === "obs" && obs.obsState === "on")) voice.startListening(); draw(); };
 function goLive() {
   if (!twitch.ready()) { tab = "Set up"; draw(); return toast(secrets.bot ? "Enter your channel name first." : "Connect the bot account first."); }
-  save({ practice: false }); twitch.startChat(); draw(); toast("Live. Isaac can now act on your channel.");
+  save({ practice: false }); twitch.startChat(); draw(); toast("Live. ISAC can now act on your channel.");
 }
 
 function live() {
@@ -129,7 +151,7 @@ function live() {
     el("div", { class: "stack" },
       el("div", { class: "console stack" }, el("isaac-voice", { always: true }), el("p", { class: "heard", id: "heard" }),
         el("form", { class: "row", onsubmit: (e) => { e.preventDefault(); const t = input.value; input.value = ""; request(t, "text"); } }, input, el("button", {}, "Send"))),
-      el("div", { id: "pending" }), el("div", { class: "log", id: "log" })),
+      el("div", { id: "pending" }), el("div", { id: "questions" }), el("div", { class: "log", id: "log" })),
     el("aside", { class: "stack" }, el("div", { class: "status", id: "status" }), el("div", { class: "row", id: "mic" })));
 }
 const obsLabel = () => obs.obsState === "on" ? ["Connected", "on"] : obs.obsState === "connecting" ? ["Waiting for OBS", "warn"] : ["Not connected", "off"];
@@ -156,6 +178,11 @@ function drawStatus() {
 }
 function drawHeard() { const h = $("#heard"); if (h) h.textContent = partial || (voice.listening ? `Say "${settings.wakePhrases[0] || "..."}" and then what you need.` : voice.voiceSupported ? "The mic is off. You can still type." : "Voice isn't available. You can still type."); }
 function drawLog() { const l = $("#log"); if (l) l.replaceChildren(...entries.map((e) => el("p", { class: e.kind }, el("time", {}, e.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })), el("span", {}, (e.kind === "practice" ? "Practice: " : "") + e.text)))); }
+function drawQuestions() {
+  const b = $("#questions"); if (!b) return; const list = questions();
+  b.replaceChildren(list.length ? el("div", { class: "stack" }, el("h3", {}, "Chat's asking"), list.map((q) => el("div", { class: "item" }, el("p", {}, el("strong", {}, q.name + " "), q.text),
+    el("div", { class: "row" }, el("button", { onclick: (e) => { e.target.disabled = true; answerNow(q); } }, "Answer"), el("button", { class: "ghost", onclick: () => dismiss(q) }, "Dismiss"))))) : "");
+}
 function drawPending() {
   const b = $("#pending"); if (!b) return; const p = getPending();
   b.replaceChildren(p ? el("div", { class: "pending" }, el("p", {}, "Waiting for you: " + p.items.map((i) => i.label).join("; ")), el("div", { class: "row" }, el("button", { onclick: async () => finish({ ok: true, text: await confirm() }) }, "Confirm"), el("button", { class: "ghost", onclick: () => cancel() }, "Cancel"))) : "");
@@ -170,7 +197,7 @@ function commands() {
   const groups = [...new Set(Object.values(ACTIONS).map((a) => a.group))];
   return el("div", { class: "gap" },
     el("section", { class: "stack" }, el("h2", {}, "Your commands"), own.length ? el("div", {}, own) : el("p", { class: "dim" }, "None yet. Make one on the Customise tab.")),
-    el("section", { class: "stack" }, el("h2", {}, "What Isaac can do"), el("p", { class: "dim" }, "Isaac acts as soon as you ask. Tick Ask first for anything you'd like to confirm out loud."),
+    el("section", { class: "stack" }, el("h2", {}, "What ISAC can do"), el("p", { class: "dim" }, "ISAC acts as soon as you ask. Tick Ask first for anything you'd like to confirm out loud."),
       groups.map((g) => el("div", {}, el("h3", {}, g), Object.entries(ACTIONS).filter(([, a]) => a.group === g).map(([id, a]) => { const r = rule(id); return el("div", { class: "item" }, el("div", {}, el("p", {}, a.label), el("p", { class: "dim small" }, a.about)),
         el("div", { class: "row" }, el("label", { class: "check" }, el("input", { type: "checkbox", checked: r.confirm, onchange: (e) => set(id, { confirm: e.target.checked }) }), "Ask first"), el("label", { class: "check" }, el("input", { type: "checkbox", checked: r.on, onchange: (e) => set(id, { on: e.target.checked }) }), "On"))); })))));
 }
@@ -193,17 +220,17 @@ function customise() {
       paste, el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { if (!paste.value.trim()) return toast("Paste the block first."); draft = { summary: "", check: checkPack(paste.value) }; draw(); } }, "Check it"))),
     el("section", { class: "stack" }, el("h2", {}, "Name, phrases and colour"),
       el("div", { class: "two" }, field("Name", "name", "input", { maxLength: 30 }), listField("Wake phrases, separated by commas", "wakePhrases")),
-      field("Things Isaac should know", "knowledge", "textarea", { placeholder: "What each scene is for, names he might mishear, what your commands do" }),
-      el("div", { class: "two" }, el("label", {}, el("span", {}, "Colour"), el("input", { type: "color", value: settings.accent, style: "height:42px;padding:4px", onchange: (e) => { save({ accent: e.target.value }); draw(); } })), listField("Words Isaac must never post, separated by commas", "blockedWords")),
+      field("Things ISAC should know", "knowledge", "textarea", { placeholder: "What each scene is for, names he might mishear, what your commands do" }),
+      el("div", { class: "two" }, el("label", {}, el("span", {}, "Colour"), el("input", { type: "color", value: settings.accent, style: "height:42px;padding:4px", onchange: (e) => { save({ accent: e.target.value }); draw(); } })), listField("Words ISAC must never post, separated by commas", "blockedWords")),
       el("label", {}, el("span", {}, "Words that get misheard, one per line, like: heard = meant"), el("textarea", { placeholder: "devision = Division\ntarkoff = Tarkov", value: Object.entries(settings.mishears).map(([a, b]) => `${a} = ${b}`).join("\n"), onchange: (e) => save({ mishears: Object.fromEntries(e.target.value.split("\n").map((l) => l.split("=").map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1])) }) }))));
 }
 function preview() {
   if (!draft) return null;
   const { summary, check } = draft;
   return el("div", { class: "stack" }, summary ? el("p", {}, summary) : null,
-    check?.problems.length ? el("div", {}, el("p", { class: "warn" }, "This needs fixing before it can be added:"), el("ul", {}, check.problems.map((p) => el("li", {}, p))), el("button", { class: "ghost", onclick: () => copy("Isaac found problems with that pack. Please fix them and send the whole pack again:\n" + check.problems.join("\n"), "Copied. Paste it back to Claude.") }, "Copy problems for Claude")) : null,
+    check?.problems.length ? el("div", {}, el("p", { class: "warn" }, "This needs fixing before it can be added:"), el("ul", {}, check.problems.map((p) => el("li", {}, p))), el("button", { class: "ghost", onclick: () => copy("ISAC found problems with that pack. Please fix them and send the whole pack again:\n" + check.problems.join("\n"), "Copied. Paste it back to Claude.") }, "Copy problems for Claude")) : null,
     check && !check.problems.length ? [el("div", {}, check.changes.map((c) => el("div", { class: "change" }, el("p", { class: c.warn ? "flag" : "dim small" }, c.kind + (c.who && c.title.startsWith("!") ? `, chat trigger for ${{ viewer: "everyone", mod: "mods and you", streamer: "you only" }[c.who]}` : "")), el("h3", {}, c.title), el("p", {}, c.detail), c.steps ? el("ol", {}, c.steps.map((s) => el("li", {}, s))) : null))),
-      el("div", { class: "row" }, el("button", { onclick: () => { installPack(check.pack); draft = null; draw(); warmUp(); toast("Added. It works straight away."); } }, "Add to Isaac"), el("button", { class: "ghost", onclick: () => { draft = null; draw(); } }, "Discard"))] : null);
+      el("div", { class: "row" }, el("button", { onclick: () => { installPack(check.pack); draft = null; draw(); warmUp(); toast("Added. It works straight away."); } }, "Add to ISAC"), el("button", { class: "ghost", onclick: () => { draft = null; draw(); } }, "Discard"))] : null);
 }
 
 let whisper = {}, following;
@@ -233,38 +260,48 @@ function setup() {
   const pick = (key, opts, after) => el("select", { onchange: (e) => { save({ [key]: e.target.value }); after?.(); } }, opts.map(([v, t]) => el("option", { value: v, selected: settings[key] === v }, t)));
   const tick = (key, text, after) => el("label", { class: "check", style: "white-space:normal" }, el("input", { type: "checkbox", checked: settings[key], onchange: (e) => { save({ [key]: e.target.checked }); after?.(); } }), text);
   return el("div", {},
-    step("Claude", claude.ok ? ["Ready", "on"] : ["Needs setup", "warn"], el("p", {}, claude.ok ? `Using your Claude ${claude.plan || ""} plan. There's no API key. Isaac counts towards your normal plan limits.` : claude.why),
+    step("Claude", claude.ok ? ["Ready", "on"] : ["Needs setup", "warn"], el("p", {}, claude.ok ? `Using your Claude ${claude.plan || ""} plan. There's no API key. ISAC counts towards your normal plan limits.` : claude.why),
       el("div", { class: "row" }, claude.ok ? null : claude.login ? el("button", { onclick: attempt(async () => { await api("login", {}); toast("Finish signing in with the window that opened."); followClaude(); }) }, "Sign in to Claude")
         : el("button", { onclick: attempt(async (e) => { const b = e.target; b.disabled = true; b.textContent = "Installing, about a minute"; try { await api("claude/install", {}); } finally { await checkClaude(true); } }) }, "Install Claude's link"), el("button", { class: "ghost", onclick: () => checkClaude(true) }, "Check again"))),
     step("Twitch app", twitch.clientId() ? ["Ready", "on"] : ["Needs setup", "warn"],
       el("p", {}, "Register a free app at ", el("a", { href: "https://dev.twitch.tv/console/apps/create", target: "_blank", rel: "noopener", style: "color:var(--c)" }, "dev.twitch.tv"), ". Use this as the OAuth Redirect URL, pick the Chat Bot category, then paste the Client ID below."),
       el("div", { class: "row" }, el("code", {}, twitch.siteUrl()), el("button", { class: "ghost", onclick: () => copy(twitch.siteUrl(), "Address copied.") }, "Copy")),
       el("label", {}, el("span", {}, "Client ID"), el("input", { value: settings.clientId, onchange: (e) => { save({ clientId: e.target.value.trim() }); draw(); } }))),
-    step("Bot account", twitch.ready() ? ["Connected", "on"] : ["Needs setup", "warn"], el("p", {}, "Isaac does nearly everything as the bot: chat, commands, pins, shoutouts, timeouts and clips. Make him a Twitch account, type /mod and his name in your chat, then sign in as him here."), acct("bot", "Connect the bot"),
+    step("Bot account", twitch.ready() ? ["Connected", "on"] : ["Needs setup", "warn"], el("p", {}, "ISAC does nearly everything as the bot: chat, commands, pins, shoutouts, timeouts and clips. Make him a Twitch account, type /mod and his name in your chat, then sign in as him here."), acct("bot", "Connect the bot"),
       secrets.bot && !secrets.streamer ? el("form", { class: "row", onsubmit: attempt(async (e) => { await twitch.setChannel(e.target.elements.channel.value); twitch.startChat(); draw(); toast("Channel set."); }) }, el("input", { name: "channel", placeholder: "Your channel name", "aria-label": "Your channel name", value: secrets.channel?.login || "" }), el("button", {}, "Save")) : null),
     step("Main account", secrets.streamer ? ["Connected", "on"] : ["Optional", "off"], el("p", {}, "Only needed for polls, predictions, title and category changes, ads and raids. Twitch keeps those for the channel owner. This login can't do anything else" + (settings.commandsFrom === "streamer" ? ", apart from typing your chat commands." : ".")), acct("streamer", "Connect my main account")),
     step("Microphone", voice.listening ? ["Listening", "on"] : whisper.ready ? ["Ready", "on"] : whisper.installed ? ["Warming up", "warn"] : ["Needs setup", "warn"],
-      el("div", { class: "two" }, el("label", {}, el("span", {}, "Microphone"), micPick()), el("label", {}, el("span", {}, "Listen"), pick("listenWhen", [["obs", "When OBS is open"], ["launch", "Whenever Isaac is open"], ["manual", "Only when I turn it on"]]))),
-      el("p", { class: "dim small" }, whisper.installed ? `Whisper turns your voice into text on this PC${whisper.kind === "gpu" ? ", using the graphics card" : ""}. Your voice isn't sent anywhere.` : "Isaac needs a speech engine to hear you. It's one free download: about 1.3 GB with an NVIDIA card, much smaller without."),
+      el("div", { class: "two" }, el("label", {}, el("span", {}, "Microphone"), micPick()), el("label", {}, el("span", {}, "Listen"), pick("listenWhen", [["obs", "When OBS is open"], ["launch", "Whenever ISAC is open"], ["manual", "Only when I turn it on"]]))),
+      el("p", { class: "dim small" }, whisper.installed ? `Whisper turns your voice into text on this PC${whisper.kind === "gpu" ? ", using the graphics card" : ""}. Your voice isn't sent anywhere.` : "ISAC needs a speech engine to hear you. It's one free download: about 1.3 GB with an NVIDIA card, much smaller without."),
       el("p", { id: "voice-progress", class: "warn", role: "status" }, whisper.progress ? `${whisper.progress.label}: ${whisper.progress.pc}%` : whisper.problem || ""),
       whisper.installed || whisper.progress ? null : el("div", { class: "row" }, el("button", { onclick: attempt(async () => { whisper = await api("whisper/install", {}); draw(); followWhisper(); }) }, "Set up voice"))),
-    step("Chat confirmation", settings.chatConfirm ? ["On", "on"] : ["Off", "off"], tick("chatConfirm", 'Post one short line in chat after each request, like "Wheel spinning."', () => draw()), el("p", { class: "dim" }, "Isaac makes no sound. If something fails, it only shows here on the Live tab.")),
+    step("Chat confirmation", settings.chatConfirm ? ["On", "on"] : ["Off", "off"], tick("chatConfirm", 'Post one short line in chat after each request, like "Wheel spinning."', () => draw()), el("p", { class: "dim" }, "ISAC makes no sound. If something fails, it only shows here on the Live tab.")),
+    step("Questions", settings.chatQuestions ? ["Yours and chat's", "on"] : ["Yours", "on"],
+      el("p", {}, `Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web if he needs to, and posts the answer in chat.`),
+      tick("answersInChat", "Post answers to my questions in chat. Untick to only see them here"),
+      tick("chatQuestions", `Let chat ask with ${settings.askWord}. Questions wait on the Live tab until you press Answer, or say "Hey Isaac, answer that"`, () => draw()),
+      el("p", { class: "dim small" }, "Chat can't set him off by themselves, because he runs on your Claude plan and that's for your own use."),
+      el("label", {}, el("span", {}, "What he can tell chat about you"), el("textarea", { value: settings.chatFacts, placeholder: "PC specs, stream schedule, socials, sens and settings. Nothing private: chat can see it", onchange: (e) => save({ chatFacts: e.target.value }) }))),
+    step("Trusted helpers", settings.helpers.length ? [String(settings.helpers.length), "on"] : ["Nobody", "off"],
+      el("p", {}, `Someone you trust to look after him from your chat. They can type ${settings.chatWord} status, put him on standby, wake him, and run your own commands. They can't ban, raid, run ads, change your title or use your Claude.`),
+      ...settings.helpers.map((h) => el("div", { class: "item" }, el("p", {}, h.login), el("button", { class: "ghost", onclick: () => { save({ helpers: settings.helpers.filter((x) => x !== h) }); draw(); } }, "Remove"))),
+      el("form", { class: "row", onsubmit: attempt(async (e) => { const box = e.target.querySelector("input"), u = await twitch.lookUp(box.value); if (!settings.helpers.some((h) => h.id === u.id)) save({ helpers: [...settings.helpers, { id: u.id, login: u.login }] }); draw(); toast(`${u.display_name} can now look after him.`); }) }, el("input", { placeholder: "Their Twitch username", "aria-label": "Their Twitch username", maxLength: 30 }), el("button", {}, "Add"))),
     step("OBS", obsLabel(), el("p", {}, "In OBS open Tools, WebSocket Server Settings. Turn the server on, press Show Connect Info, and paste the password here. Leave the address as it is, even if OBS shows a different IP."),
       el("p", { id: "obs-why", class: "warn", role: "status" }, obs.obsProblem),
       el("div", { class: "two" }, el("label", {}, el("span", {}, "Password"), el("input", { type: "password", autocomplete: "off", value: secrets.obsPassword, onchange: (e) => saveSecrets({ obsPassword: e.target.value }) })), el("label", {}, el("span", {}, "Address"), el("input", { value: settings.obsAddress, onchange: (e) => save({ obsAddress: e.target.value.trim() }) }))),
       el("div", { class: "row" }, el("button", { onclick: () => { saveSecrets({ obsWanted: true }); obs.startObs(); draw(); } }, "Connect"), obs.obsState !== "off" ? el("button", { class: "ghost", onclick: () => { saveSecrets({ obsWanted: false }); obs.stopObs(); draw(); } }, "Stop") : null)),
-    step("Your HUD", ["", ""], el("p", {}, "Isaac doesn't put anything on stream himself. He sends signals, and your Claude builds a waveform bar into your HUD from HUD-GUIDE.md in his folder. Once it's in, run the test to see it listen, work and finish."),
+    step("Your HUD", ["", ""], el("p", {}, "ISAC doesn't put anything on stream himself. He sends signals, and your Claude builds a waveform bar into your HUD from HUD-GUIDE.md in his folder. Once it's in, run the test to see it listen, work and finish."),
       el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(test) }, "Test the HUD bar"))),
-    step("Go live", settings.practice ? ["Practice mode", "warn"] : ["Live", "on"], tick("practice", "Practice mode: Isaac logs what he would do on Twitch, and does nothing", () => { settings.practice ? twitch.stopChat() : twitch.startChat(); draw(); })),
+    step("Go live", settings.practice ? ["Practice mode", "warn"] : ["Live", "on"], tick("practice", "Practice mode: ISAC logs what he would do on Twitch, and does nothing", () => { settings.practice ? twitch.stopChat() : twitch.startChat(); draw(); })),
     ...(window.isaacApp ? [
       step("Updates", update.stage === "ready" || update.stage === "downloaded" ? ["Update ready", "on"] : ["Version " + (about.version || ""), "off"],
-        el("p", {}, update.stage === "latest" ? "Isaac's up to date. He checks each time he opens." : update.stage === "none" ? "He checks each time he opens, and never updates without asking." : `Version ${update.version} is out. You have ${about.version}.`),
+        el("p", {}, update.stage === "latest" ? "ISAC's up to date. He checks each time he opens." : update.stage === "none" ? "He checks each time he opens, and never updates without asking." : `Version ${update.version} is out. You have ${about.version}.`),
         update.problem ? el("p", { class: "warn" }, update.problem) : null,
         el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => { later = false; update = await isaacApp.ask("check"); draw(); if (update.stage === "latest") toast("You're up to date."); }) }, "Check now"))),
       step("Saved data", ["", ""], el("p", {}, "Your settings and commands are saved in ", el("code", {}, about.folder || "Documents"), ". Updates don't touch them. Your Twitch logins are saved separately, encrypted for your Windows account."),
-        el("label", { class: "check", style: "white-space:normal" }, el("input", { type: "checkbox", checked: about.startsWithWindows, onchange: attempt(async (e) => { about.startsWithWindows = await isaacApp.ask("startWithWindows", e.target.checked); }) }), "Start Isaac when I log in to Windows"),
+        el("label", { class: "check", style: "white-space:normal" }, el("input", { type: "checkbox", checked: about.startsWithWindows, onchange: attempt(async (e) => { about.startsWithWindows = await isaacApp.ask("startWithWindows", e.target.checked); }) }), "Start ISAC when I log in to Windows"),
         el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => isaacApp.ask("openFolder") }, "Open the folder"), el("button", { class: "ghost", onclick: attempt(async () => { if (await isaacApp.ask("bringSettings")) { await loadSettings(); draw(); toast("Old settings brought in."); } }) }, "Bring in old settings"))),
-      step("Help", ["", ""], el("p", {}, "Something not working? Copy a report and send it to whoever set Isaac up for you. It has no passwords, logins or chat in it."),
+      step("Help", ["", ""], el("p", {}, "Something not working? Copy a report and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it."),
         el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => { const t = await report(); $("#report").textContent = t; await copy(t, "Report copied."); }) }, "Copy report")), el("pre", { id: "report", class: "dim small", style: "white-space:pre-wrap;margin:0" })),
     ] : []));
 }
@@ -272,7 +309,7 @@ function setup() {
 async function report() {
   about = await isaacApp.ask("about"); whisper = await api("whisper").catch(() => whisper);
   const yes = (v) => (v ? "yes" : "no"), hide = (t) => String(t).replace(/[A-Za-z0-9_-]{24,}/g, "[hidden]").replace(/([A-Z]:\\Users\\)[^\\]+/gi, "$1[name]").slice(0, 300);
-  return [`Isaac ${about.version} on ${about.windows}, ${about.memory}`, `Claude: ${claude.ok ? "ready" : hide(claude.why)}`,
+  return [`ISAC ${about.version} on ${about.windows}, ${about.memory}`, `Claude: ${claude.ok ? "ready" : hide(claude.why)}`,
     `Twitch: app ID ${yes(twitch.clientId())}, bot ${yes(secrets.bot)}, channel ${yes(secrets.channel)}, main account ${yes(secrets.streamer)}, chat ${twitch.chatState}`,
     `OBS: ${obs.obsState}, address ${hide(settings.obsAddress)}, password saved ${yes(secrets.obsPassword)}${obs.obsProblem ? ", " + hide(obs.obsProblem) : ""}`,
     `Voice: set up ${yes(whisper.installed)}, ${whisper.kind === "gpu" ? "graphics card" : whisper.kind === "cpu" ? "processor" : "none"}, ready ${yes(whisper.ready)}, listening ${yes(voice.listening)}${whisper.why || whisper.problem ? ", " + hide(whisper.why || whisper.problem) : ""}`,
@@ -284,7 +321,7 @@ let about = {}, update = { stage: "none" }, later = false;
 function drawUpdate() {
   const box = $("#update"), { stage, version, notes = [], pc, problem } = update; if (!box) return;
   if (later || !["ready", "downloading", "downloaded"].includes(stage)) return box.replaceChildren();
-  box.replaceChildren(el("div", {}, el("div", { class: "stack" }, el("strong", {}, stage === "ready" ? `Isaac ${version} is ready` : stage === "downloading" ? `Downloading the update: ${pc || 0}%` : `Isaac ${version} is downloaded. He'll close for a few seconds to update.`),
+  box.replaceChildren(el("div", {}, el("div", { class: "stack" }, el("strong", {}, stage === "ready" ? `ISAC ${version} is ready` : stage === "downloading" ? `Downloading the update: ${pc || 0}%` : `ISAC ${version} is downloaded. He'll close for a few seconds to update.`),
     stage !== "downloading" && notes.length ? el("ul", {}, notes.map((n) => el("li", {}, n))) : null, problem ? el("span", { class: "warn" }, problem) : null),
     stage === "ready" ? el("button", { onclick: () => isaacApp.ask("download") }, "Update") : stage === "downloaded" ? el("button", { onclick: () => isaacApp.ask("restart") }, "Restart now") : null,
     stage === "downloading" ? null : el("button", { class: "ghost", onclick: () => { later = true; drawUpdate(); } }, stage === "ready" ? "Not now" : "When I next quit")));

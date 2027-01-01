@@ -18,7 +18,7 @@ const SCOPES = {
 };
 const OWNER_ONLY = /^\/(polls|predictions|channels|raids)\b/;
 
-let waitingFor = null; // proves a login that comes back is the one Isaac asked for
+let waitingFor = null; // proves a login that comes back is the one ISAC asked for
 export function login(kind) {
   const state = kind + "." + crypto.randomUUID();
   waitingFor = state;
@@ -82,8 +82,8 @@ function practiceReply(method, path, body) {
 }
 
 // One call to the Twitch API. `query` and `body` are plain objects.
-export async function helix(method, path, { query, body, as = OWNER_ONLY.test(path) ? "streamer" : "bot" } = {}) {
-  if (settings.practice) {
+export async function helix(method, path, { query, body, as = OWNER_ONLY.test(path) ? "streamer" : "bot", real } = {}) {
+  if (settings.practice && !real) {
     if (path === "/chat/messages") log("practice", `chat would see "${body.message}"`);
     return practiceReply(method, path, body);
   }
@@ -122,7 +122,7 @@ export async function findUser(login) {
   return settings.practice ? { ...data[0], login: clean, display_name: clean } : data[0];
 }
 
-const sentIds = new Set(); // so Isaac never answers himself
+const sentIds = new Set(); // so ISAC never answers himself
 export async function sendChat(text, { replyTo, asStreamer } = {}) {
   let message = String(text).replace(/\s+/g, " ").trim().slice(0, 490);
   if (!message) throw new Error("Nothing to say.");
@@ -202,4 +202,10 @@ function receive(ev) {
   const msg = { id: ev.message_id, user: ev.chatter_user_login, name: ev.chatter_user_name, userId: ev.chatter_user_id, role, text: ev.message.text };
   chatLog.push(msg); if (chatLog.length > 200) chatLog.shift();
   handler(msg);
+}
+
+// Finds a real account even in practice mode, for choosing a helper.
+export async function lookUp(name) {
+  const login = String(name).trim().replace(/^@/, "").toLowerCase(); if (!/^\w{3,25}$/.test(login)) throw new Error("That doesn't look like a Twitch username.");
+  const { data } = await helix("GET", "/users", { query: { login }, real: true }); if (!data[0]) throw new Error(`Twitch has nobody called ${login}.`); return data[0];
 }

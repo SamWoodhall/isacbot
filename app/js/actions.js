@@ -1,11 +1,11 @@
 // EVERYTHING ISAAC CAN DO.
 // To add an ability, copy one block, change it, reload. It then appears in the
-// Commands tab, in Isaac's brain and in the brief for Claude automatically.
+// Commands tab, in ISAC's brain and in the brief for Claude automatically.
 //
 //   safe: true = a chat trigger may offer it to viewers
 //   big:  true = streamer only, even through chat triggers
 //   (neither) = chat triggers can offer it to mods
-// Asking Isaac by voice or !isaac is always streamer only.
+// Asking ISAC by voice or !isaac is always streamer only.
 import { helix, findUser, sendChat, channelId, moderatorId, chatLog, blocked } from "./twitch.js";
 import { obs, overlay } from "./obs.js";
 import { settings, api, log } from "./store.js";
@@ -48,8 +48,8 @@ export const ACTIONS = {
       await helix("PUT", "/chat/pins", { query: { ...BM(), message_id: id, duration_seconds: a.minutes * 60 } });
       lastPin = id; return `Pinned for ${a.minutes} minutes.`;
     } },
-  unpin_message: { label: "Unpin Isaac's message", group: "Chat",
-    about: "Remove the last message Isaac pinned. Can't remove pins made by people.", inputs: {},
+  unpin_message: { label: "Unpin ISAC's message", group: "Chat",
+    about: "Remove the last message ISAC pinned. Can't remove pins made by people.", inputs: {},
     run: async () => {
       if (!lastPin) throw new Error("I haven't pinned anything since I was opened.");
       await helix("DELETE", "/chat/pins", { query: { ...BM(), message_id: lastPin } }); lastPin = null; return "Unpinned.";

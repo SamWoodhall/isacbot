@@ -1,8 +1,8 @@
 # Roadmap: from voice commander to Siri-style helper
 
-For Claude, working with the streamer. Isaac today does what he's told and posts one short confirmation. This is the path to him also **answering questions, with the answer posted in chat**.
+For Claude, working with the streamer. ISAC today does what he's told and posts one short confirmation. This is the path to him also **answering questions, with the answer posted in chat**.
 
-None of this is built yet. It's a plan with choices, so show the streamer the list and let him pick.
+**Built in 1.3.0:** steps 1, 3 and 4, with `!ask` as a waiting list for step 4 (`app/js/answers.js`). Steps 2, 5 and 6 are still ideas.
 
 ## Before starting
 - Get the basics working on a real stream first (`CLAUDE.md`). An assistant that mishears "spin the wheel" won't be improved by trivia.
@@ -10,7 +10,7 @@ None of this is built yet. It's a plan with choices, so show the streamer the li
 - Put every new ability behind its own switch in `app/js/store.js`, off by default, with a tick box on the Set up tab.
 
 ## What stays the same
-- **Isaac makes no sound.** Answers go in chat. The streamer chose this, so only add a voice if he asks.
+- **ISAC makes no sound.** Answers go in chat. The streamer chose this, so only add a voice if he asks.
 - **Commands come first.** "Spin the wheel" must never turn into a chat about wheels, or get slower.
 - **Viewers never control anything.** Their words can be answered, never obeyed.
 - **No surprise costs.** It runs on the streamer's own Claude plan, for his own use.
@@ -31,7 +31,7 @@ None of this is built yet. It's a plan with choices, so show the streamer the li
 **He says:** "Hey Isaac, who made it?" then, a few seconds later, "And what else have they made?"
 
 **Build it**
-- Isaac already remembers the last 25 or so requests while he's open, so "it" and "they" should mostly work.
+- ISAC already remembers the last 25 or so requests while he's open, so "it" and "they" should mostly work.
 - `app/js/voice.js`: after an answer (never after a command), set `awakeUntil` for about 6 seconds, so he can carry on without "Hey Isaac".
 - Show it: keep the waveform bar on low while he's still listening, so the streamer knows.
 - Watch for false triggers. The streamer talks to chat constantly, so ignore anything in that window that isn't clearly a question or request. If it annoys him, drop this step.
@@ -65,7 +65,7 @@ This gives chat the Siri feeling while the streamer stays in charge.
 
 ## Step 5: Small helper jobs
 Pick what he'd really use:
-- **Reminders and timers:** "remind me to run an ad in twenty minutes". Timers live in the control panel. Decide with him how he sees them, because Isaac is silent: a line in chat, or a signal to the HUD.
+- **Reminders and timers:** "remind me to run an ad in twenty minutes". Timers live in the control panel. Decide with him how he sees them, because ISAC is silent: a line in chat, or a signal to the HUD.
 - **Recaps:** "what did I miss?" sums up recent chat in one line on the control panel, or in chat if he prefers. Treat it like step 4: no actions in that request.
 - **Notes:** "note that, clip idea", saved to a text file he can use after the stream.
 
@@ -76,7 +76,7 @@ Pick what he'd really use:
 
 If he wants it:
 - Run it as its own small service with its own key and a monthly spending limit set in the Claude Console.
-- Answers only. No actions, no access to Isaac, no private details.
+- Answers only. No actions, no access to ISAC, no private details.
 - One question per viewer every few minutes, a cap per stream, and a "chat questions off" command.
 - Test it with someone trying hard to make it say something awful, before going live.
 
@@ -86,4 +86,4 @@ Step 4 gives most of the fun with none of the cost, so suggest that first.
 Steps 1 and 4 are the ones to do: together they feel like Siri. Add step 3 if he asks about news and patches. Steps 2 and 5 are nice extras. Step 6 only if he really wants it.
 
 ## How to offer it to the streamer
-Once the basics have worked for a stream, say something like: "Isaac can also answer questions in chat, a bit like Siri. The first step is answering yours, then answering a viewer's when you tell him to. Want to try the first one?"
+Once the basics have worked for a stream, say something like: "ISAC can also answer questions in chat, a bit like Siri. The first step is answering yours, then answering a viewer's when you tell him to. Want to try the first one?"

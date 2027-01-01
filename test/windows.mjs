@@ -18,6 +18,7 @@ try {
   execFileSync(path.resolve(process.argv[2] || "dist/Isaac-Setup.exe"), ["/S"]); await sleep(3000); await quit();
   ok("installed without admin", fs.existsSync(EXE));
   ok("Microsoft runtime files included", fs.readdirSync(path.join(path.dirname(EXE), "resources", "runtime")).length === 4);
+  ok("Start menu says ISAC", fs.existsSync(path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "ISAC.lnk")));
   let p = await open(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.click("nav >> text=Set up"); await p.screenshot({ path: path.join(OUT, "setup.png"), fullPage: true });
   ok("guides in Documents", fs.existsSync(path.join(DATA, "CLAUDE.md")));

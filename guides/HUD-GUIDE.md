@@ -1,11 +1,11 @@
-# Isaac's waveform bar: design brief for Claude
+# ISAC's waveform bar: design brief for Claude
 
-Isaac draws nothing on stream. He sends signals, and you build the visual into the streamer's own HUD, in the HUD's own style. Keep it to this one thing.
+ISAC draws nothing on stream. He sends signals, and you build the visual into the streamer's own HUD, in the HUD's own style. Keep it to this one thing.
 
 ## The idea
-**Whenever Isaac is active, a waveform bar animates across the HUD or across the chat window, whichever is cleanest. When he's done, it's gone.**
+**Whenever ISAC is active, a waveform bar animates across the HUD or across the chat window, whichever is cleanest. When he's done, it's gone.**
 
-No panels, pop-ups, captions, logos or alerts. The movement alone says "Isaac's on".
+No panels, pop-ups, captions, logos or alerts. The movement alone says "ISAC's on".
 
 `reference/waveform-bar-positions.png` shows it in both spots on a blank stream.
 
@@ -15,7 +15,7 @@ Explain the idea in a sentence or two, then offer these with your recommendation
 | Choice | Recommended | Other options |
 |---|---|---|
 | **Where** | Whichever of these is cleanest: along the top edge of the chat window, or across the full width of the HUD on an edge it already has | Under the camera frame |
-| **Colour** | Orange `#ff7a1a`, to match Isaac's own tactical look | His HUD's accent colour |
+| **Colour** | Orange `#ff7a1a`, to match ISAC's own tactical look | His HUD's accent colour |
 | **Height** | 40 to 60px at 1080p | Thinner for a subtle look |
 | **Shape** | Thin upright bars mirrored around a centre line | One continuous line, or blocks |
 | **Direction** | Starts in the middle and travels out to both ends | Left to right |
@@ -24,21 +24,21 @@ How to judge "cleanest":
 - It lines up with an edge that's already there, so it looks part of the HUD.
 - It never covers chat text, the camera, the wheel, or the game's own health, ammo and map.
 - It works in both the game scene and the full screen cam. If the chat window isn't in both, use the HUD edge, or give it a spot in each.
-- Between two good spots, pick the chat window: that's where viewers are already looking when Isaac replies.
+- Between two good spots, pick the chat window: that's where viewers are already looking when ISAC replies.
 
 ## How it should behave
-| Isaac is | Signal | The bar |
+| ISAC is | Signal | The bar |
 |---|---|---|
 | Idle | `state: "idle"` | Invisible, takes up no space |
 | Listening | `state: "listening"`, then `word` | Fades in the moment his name is heard, then jumps with each word the streamer says |
 | Working | `state: "working"` | Full waveform, moving by itself |
 | Finished | `state: "done"` | One last swell, then fades out |
-| It didn't work | `state: "failed"` | Goes flat, then fades out. No red, no message: the reason is on Isaac's own screen |
+| It didn't work | `state: "failed"` | Goes flat, then fades out. No red, no message: the reason is on ISAC's own screen |
 
 - Fade in over about 0.2s, fade out over about 0.4s.
 - Keep it up for about 1.2 seconds after `done`, because most requests are quick.
 - Hide it if nothing arrives for 20 seconds, so it can never get stuck on screen.
-- Isaac makes no sound, so don't add any.
+- ISAC makes no sound, so don't add any.
 
 ## The signals
 `http://localhost:4747/events` is a live stream (Server-Sent Events). Every message is JSON.
@@ -47,9 +47,10 @@ How to judge "cleanest":
 |---|---|
 | `state` | `state`: `idle`, `listening`, `working`, `done` or `failed`. `line`: the request, or the result. Not needed for the bar |
 | `word` | `length`: sent as the streamer says each word of a request |
-| `custom` | `event`, `value`: sent by Isaac's `hud_event` action, for triggering things his HUD already does |
+| `answer` | `question`, `answer`, and `viewer` if chat asked. Sent when he answers a question. Optional: only needed if the streamer wants answers shown on screen |
+| `custom` | `event`, `value`: sent by ISAC's `hud_event` action, for triggering things his HUD already does |
 
-All of them carry `color`, the colour picked in Isaac's settings. If Isaac isn't running, nothing arrives and the HUD carries on as normal. `EventSource` reconnects by itself.
+All of them carry `color`, the colour picked in ISAC's settings. If ISAC isn't running, nothing arrives and the HUD carries on as normal. `EventSource` reconnects by itself.
 
 ## Working starting point
 This is tested. Rewrite it to suit the HUD's own code and framework, and put `#isaac-bar` where the streamer picked.
@@ -110,12 +111,12 @@ This is tested. Rewrite it to suit the HUD's own code and framework, and put `#i
 1. Back up the HUD file.
 2. If the HUD has a Content-Security-Policy, add `http://localhost:4747` to `connect-src`.
 3. If the HUD is hosted online (https), test this inside OBS early. Some browsers block online pages from reaching `localhost`. If it's blocked, load the HUD from the PC, or make the bar its own small local Browser Source laid over the HUD.
-4. Add it, then press **Test the HUD bar** on Isaac's Set up tab. It runs through listening, working and finishing.
+4. Add it, then press **Test the HUD bar** on ISAC's Set up tab. It runs through listening, working and finishing.
 5. Check both scenes, over bright and dark gameplay. If the bar gets lost over bright gameplay, put a soft dark strip behind it.
 6. Show the streamer, and ask about colour, height and position before calling it done.
 
-## Telling Isaac what the HUD did
-For things like the wheel's result, see "Their setup to Isaac" in CLAUDE.md. Send it with `.catch(() => {})` so the HUD keeps working when Isaac is closed:
+## Telling ISAC what the HUD did
+For things like the wheel's result, see "Their setup to ISAC" in CLAUDE.md. Send it with `.catch(() => {})` so the HUD keeps working when ISAC is closed:
 ```js
 fetch("http://localhost:4747/api/do", {
   method: "POST",

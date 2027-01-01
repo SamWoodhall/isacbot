@@ -5,12 +5,12 @@ In the normal Claude app on this PC (not the website or your phone):
 
 -----
 
-Read ABOUT-ISAAC.md, CLAUDE.md and HUD-GUIDE.md in this folder, in that order, before you do anything. My name's [your name], and Isaac is a voice commander I want to plug into the stream setup I already have. My HUD and stream tools are in [folder where they live].
+Read ABOUT-ISAAC.md, CLAUDE.md and HUD-GUIDE.md in this folder, in that order, before you do anything. My name's [your name], and ISAC is a voice commander I want to plug into the stream setup I already have. My HUD and stream tools are in [folder where they live].
 
-First, tell me in plain words what Isaac does, how it works, what you'd recommend I use it for, and that it comes with design choices and ideas for my HUD.
+First, tell me in plain words what ISAC does, how it works, what you'd recommend I use it for, and that it comes with design choices and ideas for my HUD.
 
 Then look through my setup without changing anything, and show me:
-1. What I'd be able to say to Isaac and what each one would trigger, including my spin the wheel, my game scene and my full screen cam.
-2. Your design suggestion for the waveform bar that runs across my HUD or my chat window when Isaac's active. Tell me which spot is cleanest and why, and what I can change.
+1. What I'd be able to say to ISAC and what each one would trigger, including my spin the wheel, my game scene and my full screen cam.
+2. Your design suggestion for the waveform bar that runs across my HUD or my chat window when ISAC's active. Tell me which spot is cleanest and why, and what I can change.
 
 Keep everything I've got working the way it does now. Once I say yes, connect it, build the bar to match my HUD, test it all in practice mode, and tell me what I can say.

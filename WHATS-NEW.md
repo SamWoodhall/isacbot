@@ -1,3 +1,4 @@
-- Name a clip as you make it: "Hey Isaac, clip that and call it worst jump ever"
-- Choose how long it is, from 5 to 60 seconds: "clip the last minute"
-- A plain "clip that" works the same as before
+- He's called ISAC now. You still say "Hey Isaac"
+- Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web and answers in chat
+- Chat can ask too, with !ask. Turn it on in Set up, then say "Hey Isaac, answer that" when you want it answered
+- Add a trusted helper in Set up, so a friend can look after him from your chat

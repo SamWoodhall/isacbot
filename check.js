@@ -1,5 +1,5 @@
 // node check.js            checks my-isaac.json
-// node check.js --actions  lists everything Isaac can do
+// node check.js --actions  lists everything ISAC can do
 import fs from "node:fs";
 import path from "node:path";
 globalThis.location ??= { origin: "", pathname: "" }; globalThis.window ??= {};
@@ -15,7 +15,7 @@ if (file.commands?.length) problems.push(...checkPack({ isaacPack: 1, commands: 
 for (const [n, l] of Object.entries(file.links || {})) {
   if (!/^[\w-]{1,40}$/.test(n)) problems.push(`Link "${n}": use letters, numbers, - and _ only.`);
   if (!/^(https?|wss?):\/\//.test(l.url || "")) problems.push(`Link "${n}": needs a url.`);
-  if (!l.about) problems.push(`Link "${n}": needs "about", so Isaac knows when to use it.`);
+  if (!l.about) problems.push(`Link "${n}": needs "about", so ISAC knows when to use it.`);
   if (l.type === "websocket" && !l.message) problems.push(`Link "${n}": a websocket link needs a message.`);
 }
 for (const c of file.commands || []) for (const s of c.steps || []) if (s.action === "use_link" && !/\{/.test(s.with?.link || "") && !file.links?.[s.with?.link]) problems.push(`Command "${c.name}": there's no link called "${s.with?.link}".`);

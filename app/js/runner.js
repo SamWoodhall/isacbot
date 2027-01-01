@@ -34,7 +34,7 @@ export async function runAction(id, raw, ctx) {
   const a = ACTIONS[id];
   if (!a) throw new Error("I don't have that ability.");
   const r = rule(id);
-  if (settings.standby) throw new Error("Isaac is on standby.");
+  if (settings.standby) throw new Error("ISAC is on standby.");
   if (!r.on) throw new Error(`${a.label} is switched off.`);
   if (!allowed(ctx.role, lowest(id))) throw new Error(`Only the ${lowest(id)} can do that.`);
   const args = clean(id, raw);
@@ -58,7 +58,7 @@ export function commandRule(cmd) {
 const fill = (v, vars) => Array.isArray(v) ? v.map((x) => fill(x, vars)) : typeof v === "string" ? v.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : v;
 
 export async function runCommand(cmd, inputs, ctx) {
-  if (settings.standby) throw new Error("Isaac is on standby.");
+  if (settings.standby) throw new Error("ISAC is on standby.");
   const r = commandRule(cmd);
   if (!allowed(ctx.role, r.who)) throw new Error(`Only the ${r.who} can do that.`);
   const vars = { user: ctx.by, ...inputs };
@@ -71,7 +71,7 @@ export async function runCommand(cmd, inputs, ctx) {
   });
   const go = async () => {
     for (const s of steps) {
-      if (settings.standby) throw new Error("Stopped: Isaac was put on standby.");
+      if (settings.standby) throw new Error("Stopped: ISAC was put on standby.");
       if (s.wait) await new Promise((ok) => setTimeout(ok, s.wait * 1000));
       else await ACTIONS[s.id].run(s.args, ctx);
     }

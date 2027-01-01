@@ -1,14 +1,14 @@
-# Isaac
+# ISAC
 
 A silent voice commander for your stream. Say "Hey Isaac, spin the wheel" and it's done, with one short confirmation in chat. He never talks back.
 
 He runs on your own Windows PC and your own Claude plan, so there's no API key and nothing to host.
 
 ## Install
-**You need:** Windows 10 or 11, OBS, a paid Claude plan, and a second Twitch account for Isaac.
+**You need:** Windows 10 or 11, OBS, a paid Claude plan, and a second Twitch account for ISAC.
 
 1. Download **Isaac-Setup.exe** from the [latest release](https://github.com/SamWoodhall/isacbot/releases/latest) and open it. Windows will say it doesn't recognise the app, because it isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
-2. Isaac opens by himself. Go to **Set up** and work from top to bottom: Claude, Twitch, the bot account, microphone and OBS. Your main account is optional, and adds polls, predictions, title changes, ads and raids.
+2. ISAC opens by himself. Go to **Set up** and work from top to bottom: Claude, Twitch, the bot account, microphone and OBS. Your main account is optional, and adds polls, predictions, title changes, ads and raids.
 3. Go to **Live** and type or say "start a poll, left or right". He starts in practice mode, so nothing reaches your channel.
 4. Connect him to your own setup. In the Claude desktop app, click the **Code** tab, choose **Local**, then **Open folder**, and pick **Documents\Isaac**. Paste in the message from `PASTE THIS TO CLAUDE.txt`.
 5. Press **Go live**.
@@ -21,19 +21,25 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 - "Hey Isaac, full screen cam"
 - "Hey Isaac, clip that", or "clip that and call it worst jump ever"
 
-Not using voice? Type `!isaac` in your own chat, or use the box on the Live tab. Only you can give him orders.
+**Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
+
+**Chat can ask** once you tick it on the Set up tab. They type `!ask` and a question, and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
+
+**Trusted helpers:** add a friend's Twitch name on the Set up tab and they can look after him from your chat with `!isaac status`, `standby`, `wake`, `mic on`, `mic off`, `obs` or `run` and a command name. They can't ban, raid, run ads, change your title or use your Claude.
+
+Not using voice? Type `!isaac` in your own chat, or use the box on the Live tab. Apart from those helper commands, only you can give him orders.
 
 ## Good to know
 - **Closing the window** keeps him running by the clock. Right-click his icon there to quit.
 - **Updates:** he checks when he opens, tells you what's new, and waits for you to press Update.
 - **Your data:** settings are in `Documents\Isaac`, with dated copies in `backups`. Twitch logins are encrypted in `%APPDATA%\Isaac`. The speech engine is in `%LOCALAPPDATA%\Isaac`. Updating or uninstalling leaves all three alone, so delete those folders too if you want everything gone.
 - **Cost:** he uses your normal Claude limits. If you've turned on extra usage in your Claude settings, going past them can cost money.
-- **Mic:** your voice is turned into text on your PC and isn't sent anywhere. The text of a request goes to Claude.
-- **Two PCs:** install Isaac on the one with OBS. Your mic has to reach that PC.
+- **Mic:** your voice is turned into text on your PC and isn't sent anywhere. The text of a request goes to Claude, along with any chat question you choose to answer.
+- **Two PCs:** install ISAC on the one with OBS. Your mic has to reach that PC.
 - **Panic button:** Standby, top right.
 
 ## If something's wrong
-On **Set up**, press **Copy report** and send it to whoever set Isaac up for you. It has no passwords, logins or chat in it.
+On **Set up**, press **Copy report** and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it.
 
 | Problem | Try |
 |---|---|
@@ -43,7 +49,7 @@ On **Set up**, press **Copy report** and send it to whoever set Isaac up for you
 | OBS won't connect | The Set up tab says why, under OBS |
 | Stream lags while you talk | Update your NVIDIA driver, cap the game's frame rate, and run OBS as administrator |
 
-## For whoever looks after Isaac
-Change the code, raise `version` in `package.json`, write what's new in `WHATS-NEW.md`, and push to `main`. GitHub builds the installer, installs and tests it on Windows, and only then publishes it. Isaac offers it the next time he opens. Anyone who can push here can change what runs on that PC, so keep two-factor sign-in on.
+## For whoever looks after ISAC
+Change the code, raise `version` in `package.json`, write what's new in `WHATS-NEW.md`, and push to `main`. GitHub builds the installer, installs and tests it on Windows, and only then publishes it. ISAC offers it the next time he opens. Anyone who can push here can change what runs on that PC, so keep two-factor sign-in on.
 
 `ROADMAP.md` has ideas for what's next.

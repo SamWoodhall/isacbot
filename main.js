@@ -56,7 +56,7 @@ const check = () => (app.isPackaged || process.env.ISAAC_TEST_UPDATES ? autoUpda
 let win, tray, quitting = false, server, told = false;
 function openWindow(hidden) {
   const at = readJson(PLACE) || {};
-  win = new BrowserWindow({ width: at.width || 1240, height: at.height || 860, minWidth: 420, minHeight: 480, show: false, title: "Isaac", backgroundColor: "#0b0c0d", autoHideMenuBar: true, icon: path.join(ROOT, "build", "icon.png"),
+  win = new BrowserWindow({ width: at.width || 1240, height: at.height || 860, minWidth: 420, minHeight: 480, show: false, title: "ISAC", backgroundColor: "#0b0c0d", autoHideMenuBar: true, icon: path.join(ROOT, "build", "icon.png"),
     webPreferences: { preload: path.join(ROOT, "preload.cjs"), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required", spellcheck: false } });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + " IsaacApp");
   // Links open in the normal browser. This window only ever shows Isaac.
@@ -69,14 +69,14 @@ function openWindow(hidden) {
     if (!win.isMaximized() && !win.isMinimized()) try { const { width, height } = win.getBounds(); put(PLACE, JSON.stringify({ width, height })); } catch { /* fine */ }
     if (quitting) return;
     e.preventDefault(); win.hide(); // stays by the clock, so commands keep working
-    if (!told && !readJson(path.join(SAVED, "told.json"))) { told = true; try { put(path.join(SAVED, "told.json"), "{}"); } catch { /* fine */ } tray?.displayBalloon?.({ title: "Isaac's still listening", content: "He's in the icons by the clock. Right-click him there to quit." }); }
+    if (!told && !readJson(path.join(SAVED, "told.json"))) { told = true; try { put(path.join(SAVED, "told.json"), "{}"); } catch { /* fine */ } tray?.displayBalloon?.({ title: "ISAC's still listening", content: "He's in the icons by the clock. Right-click him there to quit." }); }
   });
   win.loadURL(server.url);
 }
 const show = () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
 function addTray() {
-  tray = new Tray(nativeImage.createFromPath(path.join(ROOT, "build", WIN ? "icon.ico" : "tray.png"))); tray.setToolTip("Isaac"); tray.on("click", show);
-  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Open Isaac", click: show }, { label: "Open his folder", click: () => shell.openPath(DATA) }, { type: "separator" }, { label: "Quit Isaac", click: () => app.quit() }]));
+  tray = new Tray(nativeImage.createFromPath(path.join(ROOT, "build", WIN ? "icon.ico" : "tray.png"))); tray.setToolTip("ISAC"); tray.on("click", show);
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Open ISAC", click: show }, { label: "Open his folder", click: () => shell.openPath(DATA) }, { type: "separator" }, { label: "Quit ISAC", click: () => app.quit() }]));
 }
 
 // ---- What the control panel can ask the app for. Only Isaac's own page can ask. ----
@@ -94,9 +94,9 @@ const ASKS = {
   copy: (t) => clipboard.writeText(String(t).slice(0, 50000)),
   show,
   bringSettings: async () => {
-    const r = await dialog.showOpenDialog(win, { title: "Choose my-isaac.json from your old Isaac folder", filters: [{ name: "Isaac settings", extensions: ["json"] }], properties: ["openFile"] });
+    const r = await dialog.showOpenDialog(win, { title: "Choose my-isaac.json from your old folder", filters: [{ name: "ISAC settings", extensions: ["json"] }], properties: ["openFile"] });
     if (r.canceled) return false;
-    const s = readJson(r.filePaths[0]); if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("That file isn't Isaac's settings.");
+    const s = readJson(r.filePaths[0]); if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("That file isn't ISAC's settings.");
     const now = path.join(DATA, "my-isaac.json"); if (fs.existsSync(now)) fs.copyFileSync(now, path.join(DATA, "my-isaac-before.json"));
     put(now, JSON.stringify(s, null, 2) + "\n"); return true;
   },
@@ -110,14 +110,14 @@ app.on("window-all-closed", () => {});
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   if (!WIN && process.env.ISAAC_PROFILE) safeStorage.setUsePlainTextEncryption?.(true); // tests on Linux
-  const problem = (m) => { dialog.showErrorBox("Isaac couldn't start", m); app.exit(1); };
+  const problem = (m) => { dialog.showErrorBox("ISAC couldn't start", m); app.exit(1); };
   try { moveFromOld(); } catch { /* the Set up tab has a button for it */ }
   try { copyGuides(); } catch (e) { return problem(`He can't save to ${DATA}.\n\n${e.message}`); }
   server = await import("./server.js");
   // Microphone for Isaac's own page. Nothing else is allowed.
   session.defaultSession.setPermissionRequestHandler((wc, what, ok, d) => ok(what === "media" && d.requestingUrl.startsWith(server.url) && !(d.mediaTypes || []).includes("video")));
   session.defaultSession.setPermissionCheckHandler((wc, what, origin) => what === "media" && origin.replace(/\/?$/, "/") === server.url);
-  try { await server.start(); } catch (e) { return problem(e.code === "EADDRINUSE" ? "Another copy of Isaac is already running. Close the old black Isaac window, then open him again." : e.message); }
+  try { await server.start(); } catch (e) { return problem(e.code === "EADDRINUSE" ? "Another copy of ISAC is already running. Close the old black window, then open him again." : e.message); }
   addTray(); openWindow(process.argv.includes("--hidden"));
   // Looks for an update when he opens. Tries again if the internet isn't up yet.
   for (let i = 0; i < 4 && update.stage === "none"; i++) { await check(); if (update.stage === "none") await new Promise((r) => setTimeout(r, 30000)); }

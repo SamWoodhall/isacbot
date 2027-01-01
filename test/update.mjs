@@ -17,6 +17,8 @@ try {
   } console.log("offered:", (await p.innerText("#update", { timeout: 5000 })).replace(/\n+/g, " | "));
   await p.click('#update button:text-is("Update")'); await until(() => p.isVisible("text=Restart now"), 240); console.log("downloaded");
   await p.click("text=Restart now"); await until(() => version().startsWith(want), 120); await until(async () => (await fetch("http://localhost:4747/")).ok, 90); console.log("updated and reopened by itself:", version());
+  const menu = fs.readdirSync(path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs")).filter((f) => /^(isaac|isac)\.lnk$/i.test(f)); console.log("Start menu:", menu.join(", "));
+  if (menu.join() !== "ISAC.lnk") throw new Error("Old shortcut left behind, or none: " + menu);
   await quit(); p = await open(); await p.click("nav >> text=Set up"); await sleep(1000);
   const kept = [await p.inputValue('.step:has(h3:text("Twitch app")) input'), await p.inputValue(".step:has(#obs-why) input[type=password]")];
   if (kept[0] !== "abc123" || kept[1] !== "topsecret") throw new Error("Lost his data: " + kept);
