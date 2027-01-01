@@ -51,6 +51,7 @@ try {
   settings({ listenWhen: "launch" });
   for (const [name, f] of [["listening, quiet room", silent], ["listening, talking non-stop", chatty]]) {
     const o = await open(f); p = o.p; const reads = []; p.on("request", (r) => { if (/api\/hear/.test(r.url())) reads.push(r.postDataBuffer()?.length || 0); }); const on = await until(() => p.evaluate(async () => (await import("/js/voice.js")).listening), 60); say(name, "mic on:", !!on); await sleep(6000); reads.length = 0; await measure(name, 40); say("  speech engine was asked", reads.length, "times in 40s");
+    say("  in the report:", JSON.stringify(await json("/api/usage")));
     if (f === silent) { ps("(Get-Process Isaac | Where-Object { $_.MainWindowHandle -ne 0 }).CloseMainWindow()"); await sleep(3000); say("after the X: window hidden", await p.evaluate(() => document.visibilityState), "| still listening", await p.evaluate(async () => (await import("/js/voice.js")).listening)); await measure("same, window closed to the clock", 30); }
     await quit();
   }
