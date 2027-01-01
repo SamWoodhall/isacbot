@@ -75,7 +75,8 @@ let installing = null;
 const installClaude = () => (installing ??= new Promise((ok, no) => {
   if (findClaude()) return ok();
   if (!WIN) return no(new Error("This part only runs on Windows."));
-  execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"], { env: planOnlyEnv(), timeout: 600000, windowsHide: true }, (e, out, err) => {
+  const env = planOnlyEnv(); for (const k of Object.keys(env)) if (/^PSModulePath$/i.test(k)) delete env[k]; // PowerShell 7's copy breaks the older one
+  execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"], { env, timeout: 600000, windowsHide: true }, (e, out, err) => {
     statusCache = null; findClaude() ? ok() : no(new Error("Claude's link didn't install. " + String(err || out || e?.message || "").trim().slice(-300)));
   });
 }).finally(() => (installing = null)));
