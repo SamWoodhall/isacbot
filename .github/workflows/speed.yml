@@ -1,0 +1,20 @@
+# Measures speed and memory on a real Windows machine. Runs when the measuring changes, or by hand from the Actions page.
+name: Speed
+on:
+  push: { branches: [main], paths: [test/speed.mjs, .github/workflows/speed.yml] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  speed:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the latest release
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download --pattern Isaac-Setup.exe --dir dist
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
+      - run: node test/speed.mjs
