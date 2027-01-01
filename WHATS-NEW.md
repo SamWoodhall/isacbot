@@ -2,5 +2,5 @@
 - Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web and answers in chat
 - Chat can ask too, by typing !isac and a question. It's off until you turn it on in the new Chat tab. Then say "Hey Isaac, answer that" when you want it answered
 - He only tells chat what you've written down for him, and you can test him as chat first
-- Add a trusted helper in Set up, so a friend can look after him from your chat
+- Add a trusted helper in Set up, so a friend can look after him from your chat. SamWoodhall is one press to add or remove
 - Everything runs on Claude's Haiku model, to go easier on your plan

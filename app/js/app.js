@@ -286,6 +286,13 @@ function micPick() {
   return s;
 }
 const step = (name, state, ...kids) => el("section", { class: "step" }, el("div", {}, el("h3", {}, name), el("p", { class: state[1] }, state[0])), el("div", { class: "stack" }, kids));
+// Offered as a one-press helper. Never added without the streamer pressing it.
+const MAKER = "SamWoodhall";
+async function addHelper(name) {
+  const u = await twitch.lookUp(name);
+  if (!settings.helpers.some((h) => h.id === u.id)) save({ helpers: [...settings.helpers, { id: u.id, login: u.login }] });
+  draw(); toast(`${u.display_name} can now look after him.`);
+}
 function setup() {
   const acct = (kind, text) => secrets[kind] ? el("div", { class: "row" }, el("span", {}, `Signed in as ${secrets[kind].login}`), el("button", { class: "ghost", onclick: () => { saveSecrets({ [kind]: null }); if (kind === "bot") twitch.stopChat(); draw(); } }, "Disconnect"))
     : el("button", { disabled: !twitch.clientId(), onclick: () => twitch.login(kind) }, text);
@@ -317,7 +324,8 @@ function setup() {
     step("Trusted helpers", settings.helpers.length ? [String(settings.helpers.length), "on"] : ["Nobody", "off"],
       el("p", {}, `Someone you trust to look after him from your chat. They can type ${settings.chatWord} status, put him on standby, wake him, and run your own commands. They can't ban, raid, run ads, change your title or use your Claude.`),
       ...settings.helpers.map((h) => el("div", { class: "item" }, el("p", {}, h.login), el("button", { class: "ghost", onclick: () => { save({ helpers: settings.helpers.filter((x) => x !== h) }); draw(); } }, "Remove"))),
-      el("form", { class: "row", onsubmit: attempt(async (e) => { const box = e.target.querySelector("input"), u = await twitch.lookUp(box.value); if (!settings.helpers.some((h) => h.id === u.id)) save({ helpers: [...settings.helpers, { id: u.id, login: u.login }] }); draw(); toast(`${u.display_name} can now look after him.`); }) }, el("input", { placeholder: "Their Twitch username", "aria-label": "Their Twitch username", maxLength: 30 }), el("button", {}, "Add"))),
+      settings.helpers.some((h) => h.login === MAKER.toLowerCase()) ? null : el("div", { class: "item" }, el("p", {}, `${MAKER}, who set ISAC up`), el("button", { class: "ghost", onclick: attempt(() => addHelper(MAKER)) }, `Add ${MAKER}`)),
+      el("form", { class: "row", onsubmit: attempt((e) => addHelper(e.target.querySelector("input").value)) }, el("input", { placeholder: "Someone else's Twitch username", "aria-label": "Their Twitch username", maxLength: 30 }), el("button", {}, "Add"))),
     step("OBS", obsLabel(), el("p", {}, "In OBS open Tools, WebSocket Server Settings. Turn the server on, press Show Connect Info, and paste the password here. Leave the address as it is, even if OBS shows a different IP."),
       el("p", { id: "obs-why", class: "warn", role: "status" }, obs.obsProblem),
       el("div", { class: "two" }, el("label", {}, el("span", {}, "Password"), el("input", { type: "password", autocomplete: "off", value: secrets.obsPassword, onchange: (e) => saveSecrets({ obsPassword: e.target.value }) })), el("label", {}, el("span", {}, "Address"), el("input", { value: settings.obsAddress, onchange: (e) => save({ obsAddress: e.target.value.trim() }) }))),
