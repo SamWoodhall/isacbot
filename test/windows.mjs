@@ -1,7 +1,7 @@
 // Installs the built app on Windows and checks it does what it says.
 import { chromium } from "playwright-core";
 import { execFileSync, spawn } from "node:child_process";
-import fs from "node:fs"; import http from "node:http"; import path from "node:path";
+import fs from "node:fs"; import path from "node:path";
 const OUT = path.resolve("test/out"); fs.mkdirSync(OUT, { recursive: true });
 const ps = (c) => execFileSync("powershell.exe", ["-NoProfile", "-Command", c], { encoding: "utf8" }).trim();
 const DATA = path.join(ps("[Environment]::GetFolderPath('MyDocuments')"), "Isaac"), EXE = path.join(process.env.LOCALAPPDATA, "Programs", "isaac", "Isaac.exe"), SAVED = path.join(process.env.APPDATA, "Isaac");
@@ -12,7 +12,7 @@ const until = async (f, secs) => { for (let i = 0; i < secs; i++) { try { const 
 const step = async (p, name) => { await p.click("#tabs >> text=/^(Set up|Settings)$/"); await sleep(300); await p.evaluate((n) => { for (const d of document.querySelectorAll("details.step")) if (d.querySelector("h3").textContent === n) d.open = true; }, name); await sleep(200); };
 const quit = async () => { try { execFileSync("taskkill", ["/IM", "Isaac.exe", "/T", "/F"], { stdio: "ignore" }); } catch { /* not running */ } await sleep(2500); };
 async function open() {
-  spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore", env: { ...process.env, ISAAC_MEDIA_APP: "edge" } }).unref();
+  spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore", env: { ...process.env, ISAAC_MEDIA_APP: "testplayer" } }).unref();
   const b = await until(() => chromium.connectOverCDP("http://127.0.0.1:9333"), 60); if (!b) throw new Error("Isaac didn't open");
   const p = await until(() => b.contexts()[0].pages()[0], 20); await p.waitForSelector("nav button", { timeout: 30000 }); await sleep(1500); return p;
 }
@@ -45,24 +45,17 @@ try {
   await p.click(".settings nav >> text=On screen"); await p.click('text="Test it"'); ok("overlay shows things", await until(async () => (await ov.innerText("body")).trim(), 6)); await p.screenshot({ path: path.join(OUT, "screen.png") }); await view.close();
   await p.click(".settings nav >> text=Connections"); await step(p, "StreamElements"); await p.fill("[name=se]", "streamelements"); await p.click('.step:has([name=se]) button:text-is("Connect")'); await sleep(7000);
   console.log("     StreamElements:", await p.innerText("#toast").catch(() => ""), "| saved:", JSON.parse(fs.readFileSync(path.join(DATA, "my-isaac.json"), "utf8")).seChannel);
-  // Music. Edge stands in for Spotify, because it uses the same Windows media controls.
-  const player = await chromium.launch({ channel: "msedge", headless: false, args: ["--autoplay-policy=no-user-gesture-required"] }), tune = await player.newPage();
-  const rate = 8000, n = rate * 60, wav = Buffer.alloc(44 + n * 2); wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(Math.sin(i / 5) * 9000), 44 + i * 2);
-  const radio = http.createServer((q, r) => (q.url === "/a.wav" ? (r.writeHead(200, { "Content-Type": "audio/wav", "Content-Length": wav.length }), r.end(wav)) : (r.writeHead(200, { "Content-Type": "text/html" }), r.end("<title>radio</title>")))).listen(4799, "127.0.0.1");
-  await tune.goto("http://127.0.0.1:4799/");
-  await tune.evaluate(() => {
-    const a = window.a = new Audio("/a.wav"); a.loop = true; let track = 1;
-    const name = () => (navigator.mediaSession.metadata = new MediaMetadata({ title: "Track " + track, artist: "Test Band" })); name();
-    navigator.mediaSession.setActionHandler("nexttrack", () => { track++; name(); }); navigator.mediaSession.setActionHandler("previoustrack", () => { track--; name(); });
-    navigator.mediaSession.setActionHandler("pause", () => a.pause()); navigator.mediaSession.setActionHandler("play", () => a.play()); return a.play();
-  }).catch((e) => console.log("     player:", e.message));
+  // Music. A tiny app stands in for Spotify, because it uses the same Windows media controls.
+  const fw = "C:/Windows/Microsoft.NET/Framework64/v4.0.30319/", kit = "C:/Program Files (x86)/Windows Kits/10/UnionMetadata/", gac = "C:/Windows/Microsoft.NET/assembly/GAC_MSIL/System.Runtime/", tune = path.join(OUT, "testplayer.exe");
+  const v = fs.readdirSync(kit).filter((d) => /^10/.test(d) && fs.existsSync(kit + d + "/Windows.winmd")).at(-1);
+  execFileSync(fw + "csc.exe", ["/nologo", "/target:winexe", "/out:" + tune, `/r:${kit}${v}/Windows.winmd`, `/r:${fw}System.Runtime.WindowsRuntime.dll`, `/r:${fw}System.Runtime.InteropServices.WindowsRuntime.dll`, `/r:${gac}${fs.readdirSync(gac)[0]}/System.Runtime.dll`, "/r:System.Windows.Forms.dll", path.resolve("test/player.cs")], { stdio: "inherit" });
+  const player = spawn(tune);
   const music = async (what) => (await fetch("http://localhost:4747/api/spotify", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/json" }, body: JSON.stringify({ do: what }) })).json();
   const on = await until(async () => { const r = await music("now"); return r.title && r; }, 40); console.log("     now:", JSON.stringify(on || await music("now")));
   ok("music: reads the song", on?.title === "Track 1" && on.artist === "Test Band");
   const t0 = Date.now(), skipped = await music("next"); console.log("     skip:", JSON.stringify(skipped), Date.now() - t0 + "ms"); ok("music: skips", skipped.title === "Track 2");
-  await music("pause"); await sleep(800); ok("music: pauses", await tune.evaluate(() => window.a.paused)); await music("play"); await sleep(800); ok("music: plays", !(await tune.evaluate(() => window.a.paused)));
-  await player.close(); radio.close(); await sleep(1500); ok("music: says when it's closed", /isn't playing on this PC/.test((await music("next")).error || ""));
+  await music("pause"); await sleep(800); ok("music: pauses", (await music("now")).playing === false); await music("play"); await sleep(800); ok("music: plays", (await music("now")).playing === true);
+  player.kill(); await sleep(1500); ok("music: says when it's closed", /isn't playing on this PC/.test((await music("next")).error || ""));
   await p.click(".settings nav >> text=About"); await p.click('text="Copy report"'); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
   await p.screenshot({ path: path.join(OUT, "after.png"), fullPage: true }); ok("no errors in the window", !errors.length, errors.join("; "));
   await quit(); p = await open(); await step(p, "OBS");
