@@ -11,7 +11,10 @@ try {
   execFileSync(path.resolve("old/Isaac-Setup.exe"), ["/S"]); await sleep(3000); await quit(); console.log("installed", version());
   let p = await open(); await p.click("nav >> text=Set up");
   await p.fill('.step:has(h3:text("Twitch app")) input', "abc123"); await p.keyboard.press("Tab"); await p.fill(".step:has(#obs-why) input[type=password]", "topsecret"); await p.keyboard.press("Tab");
-  await until(() => p.isVisible("#update >> text=Update"), 60); console.log("offered:", (await p.innerText("#update")).replace(/\n+/g, " | "));
+  // GitHub can take a few minutes to show a version that's only just been published.
+  for (let i = 0; i < 16 && !(await p.locator('#update button:text-is("Update")').count()); i++) {
+    await p.click("text=Check now"); await sleep(4000); console.log("says:", (await p.innerText('.step:has(h3:text-is("Updates"))')).replace(/\n+/g, " | ")); await sleep(11000);
+  } console.log("offered:", (await p.innerText("#update", { timeout: 5000 })).replace(/\n+/g, " | "));
   await p.click('#update button:text-is("Update")'); await until(() => p.isVisible("text=Restart now"), 240); console.log("downloaded");
   await p.click("text=Restart now"); await until(() => version().startsWith(want), 120); await until(async () => (await fetch("http://localhost:4747/")).ok, 90); console.log("updated and reopened by itself:", version());
   await quit(); p = await open(); await p.click("nav >> text=Set up"); await sleep(1000);
