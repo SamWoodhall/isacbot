@@ -56,7 +56,7 @@ try {
   const t0 = Date.now(), skipped = await music("next"); console.log("     skip:", JSON.stringify(skipped), Date.now() - t0 + "ms"); ok("music: skips", skipped.title === "Track 2");
   await music("pause"); await sleep(800); ok("music: pauses", (await music("now")).playing === false); await music("play"); await sleep(800); ok("music: plays", (await music("now")).playing === true);
   player.kill(); await sleep(1500); ok("music: says when it's closed", /isn't playing on this PC/.test((await music("next")).error || ""));
-  await p.click(".settings nav >> text=About"); await p.click('text="Copy report"'); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
+  await p.click(".settings nav >> text=About"); await p.click('text="Copy report"'); await until(async () => (await p.innerText("#report")).includes("Recent errors"), 40); const report = await p.innerText("#report"); console.log(report); ok("report shows speed and use", /ISAC: \d+MB memory/.test(report) && /Speech engine: \d+MB memory/.test(report) && /Speech to text: middle \d+ms/.test(report)); ok("report has no secrets", !/topsecret|abc123/.test(report));
   await p.screenshot({ path: path.join(OUT, "after.png"), fullPage: true }); ok("no errors in the window", !errors.length, errors.join("; "));
   await quit(); p = await open(); await step(p, "OBS");
   ok("logins kept after restart", (await p.inputValue(".step:has(#obs-why) input[type=password]")) === "topsecret");

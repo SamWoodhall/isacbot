@@ -9,6 +9,7 @@ import path from "node:path";
 import { spawn, execFile, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as whisper from "./whisper.js";
+import { timed, usage } from "./usage.js";
 import { spotify, stop as stopSpotify } from "./spotify.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -240,9 +241,9 @@ const server = http.createServer(async (req, res) => {
         if (!whisper.state().ready) throw new Error("The speech engine isn't ready.");
         const parts = []; let n = 0; for await (const c of req) { n += c.length; if (n > 1.5e6) throw new Error("That was too long."); parts.push(c); }
         const b = Buffer.concat(parts), pcm = new Int16Array(b.length >> 1); for (let i = 0; i < pcm.length; i++) pcm[i] = b.readInt16LE(i * 2);
-        return json(200, { text: await whisper.hear(whisper.wav(pcm), (url.searchParams.get("hints") || "").slice(0, 700)) });
+        return json(200, { text: await timed("speech", () => whisper.hear(whisper.wav(pcm), (url.searchParams.get("hints") || "").slice(0, 700))) });
       }
-      if (p === "/api/ask" && req.method === "POST") return json(200, await askClaude(await body(req)));
+      if (p === "/api/ask" && req.method === "POST") { const b = await body(req); return json(200, await (b.slot === "live" ? timed("claude", () => askClaude(b)) : askClaude(b))); }
       if (p === "/api/restart-claude" && req.method === "POST") { for (const { brain } of brains.values()) brain.kill(); brains.clear(); statusCache = null; return json(200, { ok: true }); }
       if (p === "/api/warm" && req.method === "POST") { await brainFor(await body(req)); return json(200, { ok: true }); }
       if (p === "/api/signal" && req.method === "POST") {
@@ -251,6 +252,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === "/api/screen" && req.method === "GET") return json(200, { ...screenNow(), watching: clients.screen.size });
       if (p === "/api/screen" && req.method === "POST") { const b = await body(req); screenItems = (Array.isArray(b.items) ? b.items : []).slice(-8); broadcast("screen", screenNow()); return json(200, { ...screenNow(), watching: clients.screen.size }); }
+      if (p === "/api/usage" && req.method === "GET") return json(200, await usage());
       if (p === "/api/spotify" && req.method === "POST") return json(200, await spotify((await body(req)).do));
       if (p === "/api/link" && req.method === "POST") { const b = await body(req); return json(200, { result: await callLink(b.link, b.data || {}) }); }
       if (p === "/api/do" && req.method === "POST") return json(200, { result: await relay(await body(req)) });

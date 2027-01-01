@@ -418,7 +418,7 @@ function aboutTab() {
       window.isaacApp ? el("label", { class: "check" }, el("span", {}, "Start with Windows"), el("input", { type: "checkbox", role: "switch", checked: about.startsWithWindows, onchange: attempt(async (e) => { about.startsWithWindows = await isaacApp.ask("startWithWindows", e.target.checked); }) })) : null,
       window.isaacApp ? el("div", { class: "item" }, el("p", {}, "Updates", el("span", { class: "who" }, update.problem || (update.stage === "latest" ? "You're up to date." : ["ready", "downloaded"].includes(update.stage) ? `Version ${update.version} is ready.` : "He checks when he opens, and always asks first."))), el("button", { class: "ghost", onclick: attempt(async () => { later = false; update = await isaacApp.ask("check"); draw(); drawUpdate(); if (update.stage === "latest") toast("You're up to date."); }) }, "Check now")) : null),
     window.isaacApp ? part("Something not working?", "Copy a report and send it to whoever set ISAC up. It has no passwords, logins or chat in it.",
-      el("div", { class: "row" }, el("button", { onclick: attempt(async () => { const t = await report(); $("#report").textContent = t; await copy(t, "Report copied."); }) }, "Copy report")), el("pre", { id: "report", class: "dim small", style: "white-space:pre-wrap;margin:0;font-family:inherit" })) : null,
+      el("div", { class: "row" }, el("button", { onclick: attempt(async () => { toast("Measuring. This takes a few seconds."); const t = await report(); $("#report").textContent = t; await copy(t, "Report copied."); }) }, "Copy report")), el("pre", { id: "report", class: "dim small", style: "white-space:pre-wrap;margin:0;font-family:inherit" })) : null,
     window.isaacApp ? part("Your files", "Settings and commands are saved here, with dated backups. Updates never touch them.", el("div", { class: "row" }, el("code", {}, about.folder || "Documents"), el("button", { class: "ghost", onclick: () => isaacApp.ask("openFolder") }, "Open"), el("button", { class: "ghost", onclick: attempt(importOld) }, "Import old setup"))) : null,
     part("Look", "", el("div", { class: "two" }, field("Name", "name", { maxLength: 30 }), field("Colour", "accent", { type: "color" })))];
 }
@@ -455,13 +455,23 @@ function micPick() {
 async function report() {
   about = await isaacApp.ask("about"); whisper = await api("whisper").catch(() => whisper);
   const yes = (v) => (v ? "yes" : "no"), hide = (t) => String(t).replace(/[A-Za-z0-9_-]{24,}/g, "[hidden]").replace(/([A-Z]:\\Users\\)[^\\]+/gi, "$1[name]").slice(0, 300);
+  const use = await api("usage").catch(() => null);
   return [`ISAC ${about.version} on ${about.windows}, ${about.memory}`, `Claude: ${claude.ok ? "ready" : hide(claude.why)}`,
     `Twitch: app ID ${yes(twitch.clientId())}, bot ${yes(secrets.bot)}, channel ${yes(secrets.channel)}, main account ${yes(secrets.streamer)}, chat ${twitch.chatState}`,
     `OBS: ${obs.obsState}, address ${hide(settings.obsAddress)}, password saved ${yes(secrets.obsPassword)}${obs.obsProblem ? ", " + hide(obs.obsProblem) : ""}`,
     `Voice: set up ${yes(whisper.installed)}, ${whisper.kind === "gpu" ? "graphics card" : whisper.kind === "cpu" ? "processor" : "none"}, ready ${yes(whisper.ready)}, listening ${yes(voice.listening)}${whisper.why || whisper.problem ? ", " + hide(whisper.why || whisper.problem) : ""}`,
     `Settings: practice ${yes(settings.practice)}, standby ${yes(settings.standby)}, listens ${settings.listenWhen}, ${settings.commands.length} commands, ${Object.keys(settings.links || {}).length} links`,
-    `Update: ${update.stage}${update.problem ? ", " + hide(update.problem) : ""}`, "", "Recent errors:",
+    `Update: ${update.stage}${update.problem ? ", " + hide(update.problem) : ""}`, "", ...usageLines(use), "", "Recent errors:",
     ...(entries.filter((e) => e.kind === "error").slice(0, 15).map((e) => `${e.at.toLocaleTimeString("en-GB")} ${hide(e.text)}`)), ...(entries.some((e) => e.kind === "error") ? [] : ["none"])].join("\n");
+}
+function usageLines(u) {
+  if (!u) return ["Speed: couldn't be measured"];
+  const quick = (t) => (t ? `middle ${t.middle}ms, slowest ${t.slowest}ms, ${t.times} times` : "not used yet"), names = { app: "ISAC", speech: "Speech engine", claude: "Claude", spotify: "Spotify helper" };
+  return [`Speed, since he opened ${u.openMinutes} min ago:`, `  Speech to text: ${quick(u.speech)}`, `  Claude choosing what to do: ${quick(u.claude)}`,
+    `  Speech engine in the last ${u.recent.minutes} min: ${u.recent.times} times, working ${u.recent.busy}% of the time`,
+    `What he uses (processor is the average since each part started, out of ${u.cores} threads, ${u.cpu}):`,
+    ...(u.processes ? Object.entries(names).filter(([k]) => u.processes[k]).map(([k, n]) => `  ${n}: ${u.processes[k].mb}MB memory, ${u.processes[k].cpu}% processor${u.processes[k].gpu ? `, ${u.processes[k].gpu}MB graphics memory` : ""}`) : ["  Couldn't be measured"]),
+    `Graphics card, everything on the PC right now: ${u.card ? `${u.card.name}, driver ${u.card.driver}, ${u.card.busy}% busy, ${u.card.used} of ${u.card.total}MB used` : "no NVIDIA card found"}`];
 }
 let about = {}, update = { stage: "none" }, later = false;
 function drawUpdate() {

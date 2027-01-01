@@ -50,7 +50,7 @@ Not using voice? Type `!isaac` in your own chat, or use the box on Home. Apart f
 - **Panic button:** Standby, top right.
 
 ## If something's wrong
-In **Settings**, press **Copy report** and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it.
+In **Settings**, press **Copy report** and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it. It also shows how quick he is and how much memory, processor and graphics card he uses. For useful numbers, press it while you're live, after about ten minutes of normal streaming.
 
 | Problem | Try |
 |---|---|

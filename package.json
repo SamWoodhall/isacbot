@@ -1,7 +1,7 @@
 {
   "name": "isaac",
   "productName": "Isaac",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "A silent voice commander for your stream",
   "author": "Sam Woodhall Design & Media",
   "private": true,
@@ -31,6 +31,7 @@
       "server.js",
       "whisper.js",
       "spotify.js",
+      "usage.js",
       "check.js",
       "app/**",
       "guides/**",

@@ -7,7 +7,7 @@ export async function openEar({ mic, hints, onTalking, onPeek, onText, onFail })
   await ctx.audioWorklet.addModule("js/ear-worklet.js");
   const node = new AudioWorkletNode(ctx, "ear", { numberOfOutputs: 0 }); ctx.createMediaStreamSource(stream).connect(node);
 
-  let before = [], said = null, quiet = 0, loud = 0, floor = 0.004, peeked = 0, busy = 0, closed = false;
+  let before = [], said = null, quiet = 0, loud = 0, floor = 0.004, peeked = false, busy = 0, closed = false;
   const spans = []; // when each thing he said started and ended
   const read = async (frames) => {
     const pcm = new Int16Array(frames.length * FRAME); frames.forEach((f, i) => f.forEach((s, k) => (pcm[i * FRAME + k] = Math.max(-1, Math.min(1, s)) * 32767)));
@@ -17,7 +17,7 @@ export async function openEar({ mic, hints, onTalking, onPeek, onText, onFail })
   const fail = (e) => { if (!closed) { close(); onFail(e); } };
   let order = Promise.resolve();
   function finish() {
-    const f = said, span = spans.at(-1); said = null; quiet = 0; peeked = 0; onTalking(false);
+    const f = said, span = spans.at(-1); said = null; quiet = 0; peeked = false; onTalking(false);
     if (loud < 6) { spans.pop(); return; } // a click or a cough
     busy++; order = order.then(() => read(f)).then((t) => { if (!closed) onText(t, span); }).catch(fail).finally(() => busy--);
   }
@@ -33,8 +33,8 @@ export async function openEar({ mic, hints, onTalking, onPeek, onText, onFail })
       return;
     }
     said.push(f); if (talking) { loud++; quiet = 0; spans.at(-1).end = performance.now(); onTalking(true, e); } else quiet++;
-    // While he's still going, take a quick look for the name so the bar comes on early.
-    if (said.length - peeked > 45 && !busy) { peeked = said.length; busy++; read(said.slice(-95)).then((t) => !closed && said && onPeek(t)).catch(() => {}).finally(() => busy--); }
+    // Once in each sentence, take an early look for the name so the bar comes on sooner. Only once, because every look is work for the graphics card.
+    if (!peeked && said.length > 45 && !busy) { peeked = true; busy++; read(said.slice(-95)).then((t) => !closed && said && onPeek(t)).catch(() => {}).finally(() => busy--); }
     if (quiet > 17 || said.length > 600) finish(); // about half a second of quiet, or 19 seconds
   };
   stream.getAudioTracks()[0].onended = () => fail(new Error("The microphone was unplugged."));

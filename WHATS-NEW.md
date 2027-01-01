@@ -1,5 +1,2 @@
-- Use your StreamElements commands by voice. Add your channel name once in Settings, Connections, then say "Hey Isaac, plug the Discord" and he runs !discord
-- New Links page for your socials, plus your own named links
-- His own overlay: "put a ten minute timer on screen", a death counter, a message or a picture. Copy one link into OBS, in Settings, On screen. It's the only thing on your stream he can draw on
-- Voice check: read out a few lines and he learns how your voice comes out. Settings, Voice
-- Control Spotify: skip, go back, pause, play, or ask what song is on. Spotify has to be playing on the same PC
+- Less work for your graphics card while you talk. ISAC now takes one early look for his name in each sentence, instead of checking over and over
+- Copy report now shows how quick ISAC is and what he uses: memory, processor and graphics card. Settings, About
