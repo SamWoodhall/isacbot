@@ -1,5 +1,2 @@
-- A cleaner, simpler look with bigger text. Just three tabs: Home, Chat and Settings
-- Home tells you what he's doing and only mentions connections when something needs fixing
-- Setup goes one step at a time, and finished steps tuck themselves away
-- Custom instructions for chat questions: do this, don't say this, and what chat's allowed to know about you
-- Import your old ISAC setup by choosing its folder
+- Control Spotify: "Hey Isaac, skip this song". He can also go back, pause, play, and tell chat what song is on
+- There's nothing to sign in to. Spotify just needs to be playing on the same PC as ISAC

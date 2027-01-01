@@ -4,7 +4,7 @@ import * as twitch from "./twitch.js";
 import * as obs from "./obs.js";
 import * as voice from "./voice.js";
 import { microphones } from "./ear.js";
-import { ACTIONS, rule, clean } from "./actions.js";
+import { ACTIONS, rule, clean, song } from "./actions.js";
 import { runAction, runCommand, runTrigger, commandRule, confirm, cancel, getPending, onPending } from "./runner.js";
 import { ask, warmUp, addEvent } from "./brain.js";
 import { answer, answerForChat, askFromChat, dismiss, questions, onQuestions, problemInNotes } from "./answers.js";
@@ -282,6 +282,8 @@ function connections() {
       el("div", { class: "row" }, el("button", { onclick: () => { saveSecrets({ obsWanted: true }); obs.startObs(); draw(); } }, "Connect"), obs.obsState !== "off" ? el("button", { class: "ghost", onclick: () => { saveSecrets({ obsWanted: false }); obs.stopObs(); draw(); } }, "Disconnect") : null),
       more("Different port?", el("label", {}, el("span", {}, "Address. Leave it on 127.0.0.1, even if OBS shows a different IP"), el("input", { value: settings.obsAddress, onchange: (e) => save({ obsAddress: e.target.value.trim() }) })))),
     step("Main account", secrets.streamer ? [secrets.streamer.login, true] : ["Optional", false], true, el("p", {}, "Adds polls, predictions, title and category changes, ads and raids, because Twitch keeps those for the channel owner. This login can't do anything else" + (settings.commandsFrom === "streamer" ? ", apart from typing your chat commands." : ".")), acct("streamer", "Connect my main account")),
+    step("Spotify", ["Optional", false], true, el("p", {}, "There's nothing to sign in to. If Spotify's playing on this PC, just say \"Hey Isaac, skip this song\". He can also go back, pause, play, and tell chat what's on."),
+      el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => { const s = await api("spotify", { do: "now" }); $("#song").textContent = s.playing ? `It works. Playing ${song(s)}.` : `It works. ${song(s)} is paused.`; }) }, "Check it works")), el("p", { id: "song", class: "warn", role: "status" })),
     step("Your HUD", ["Optional", false], true, el("p", {}, "ISAC puts nothing on stream himself. Your Claude can build a waveform bar into your HUD from HUD-GUIDE.md in his folder. Once it's in, run this to see it work."), el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(test) }, "Test the HUD bar"))),
   ];
   const left = steps.filter((s) => !s.done && !s.optional), need = steps.filter((s) => !s.optional).length;

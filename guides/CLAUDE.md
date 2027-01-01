@@ -73,6 +73,9 @@ How chat questions are kept safe: the Claude with `chatAbout` can't search the w
 
 **Trusted helpers** (`helpers`) can look after ISAC from chat with `!isaac status`, `standby`, `wake`, `mic on/off`, `obs` and `run` plus a command name. He adds them himself in Settings, which looks up the right Twitch id. Don't add anyone for him.
 
+## Spotify
+`spotify` (next, previous, pause, play) and `now_playing` use Windows' media controls, so there's no login. Spotify must be playing on the same PC as ISAC. A `!song` trigger for viewers is a command with one `now_playing` step and `"who": "viewer"`. Don't add one if his existing bot already has it.
+
 ## Two accounts
 The **bot account** does everything a moderator can: chat, commands, pins, shoutouts, chat modes, timeouts, clips. The **main account** is optional and only has permission for what Twitch keeps for the channel owner: polls, predictions, title and category, ads, raids. ISAC never falls back from one to the other. Keep that separation.
 

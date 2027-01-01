@@ -12,7 +12,7 @@ const until = async (f, secs) => { for (let i = 0; i < secs; i++) { try { const 
 const step = async (p, name) => { await p.click("#tabs >> text=/^(Set up|Settings)$/"); await sleep(300); await p.evaluate((n) => { for (const d of document.querySelectorAll("details.step")) if (d.querySelector("h3").textContent === n) d.open = true; }, name); await sleep(200); };
 const quit = async () => { try { execFileSync("taskkill", ["/IM", "Isaac.exe", "/T", "/F"], { stdio: "ignore" }); } catch { /* not running */ } await sleep(2500); };
 async function open() {
-  spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore" }).unref();
+  spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore", env: { ...process.env, ISAAC_MEDIA_APP: "edge" } }).unref();
   const b = await until(() => chromium.connectOverCDP("http://127.0.0.1:9333"), 60); if (!b) throw new Error("Isaac didn't open");
   const p = await until(() => b.contexts()[0].pages()[0], 20); await p.waitForSelector("nav button", { timeout: 30000 }); await sleep(1500); return p;
 }
@@ -40,6 +40,24 @@ try {
     const r = await (await fetch("http://localhost:4747/api/hear", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/octet-stream" }, body: fs.readFileSync(wav).subarray(46) })).json();
     console.log("     heard:", JSON.stringify(r)); ok("understands speech", /poll/i.test(r.text || ""));
   }
+  // Music. Edge stands in for Spotify, because it uses the same Windows media controls.
+  const player = await chromium.launch({ channel: "msedge", headless: false, args: ["--autoplay-policy=no-user-gesture-required"] }), tune = await player.newPage();
+  await tune.goto("http://localhost:4747/").catch(() => {});
+  await tune.evaluate(() => {
+    const rate = 8000, n = rate * 60, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); b.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.sin(i / 5) * 9000, true);
+    const a = window.a = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); a.loop = true; let track = 1;
+    const name = () => (navigator.mediaSession.metadata = new MediaMetadata({ title: "Track " + track, artist: "Test Band" })); name();
+    navigator.mediaSession.setActionHandler("nexttrack", () => { track++; name(); }); navigator.mediaSession.setActionHandler("previoustrack", () => { track--; name(); });
+    navigator.mediaSession.setActionHandler("pause", () => a.pause()); navigator.mediaSession.setActionHandler("play", () => a.play()); return a.play();
+  }).catch((e) => console.log("     player:", e.message));
+  const music = async (what) => (await fetch("http://localhost:4747/api/spotify", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/json" }, body: JSON.stringify({ do: what }) })).json();
+  const on = await until(async () => { const r = await music("now"); return r.title && r; }, 40); console.log("     now:", JSON.stringify(on || await music("now")));
+  ok("music: reads the song", on?.title === "Track 1" && on.artist === "Test Band");
+  const t0 = Date.now(), skipped = await music("next"); console.log("     skip:", JSON.stringify(skipped), Date.now() - t0 + "ms"); ok("music: skips", skipped.title === "Track 2");
+  await music("pause"); await sleep(800); ok("music: pauses", await tune.evaluate(() => window.a.paused)); await music("play"); await sleep(800); ok("music: plays", !(await tune.evaluate(() => window.a.paused)));
+  await player.close(); await sleep(1500); ok("music: says when it's closed", /isn't playing on this PC/.test((await music("next")).error || ""));
   await p.click(".settings nav >> text=About"); await p.click('text="Copy report"'); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
   await p.screenshot({ path: path.join(OUT, "after.png"), fullPage: true }); ok("no errors in the window", !errors.length, errors.join("; "));
   await quit(); p = await open(); await step(p, "OBS");

@@ -20,6 +20,9 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 - "Hey Isaac, start a poll, left or right"
 - "Hey Isaac, full screen cam"
 - "Hey Isaac, clip that", or "clip that and call it worst jump ever"
+- "Hey Isaac, skip this song", "pause the music", or "what song is this?"
+
+**Spotify** needs no sign-in, but it has to be playing on the same PC as ISAC. He can skip, go back, pause, play and name the song. He can't pick a song or change the volume.
 
 **Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
 

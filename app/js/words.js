@@ -61,7 +61,7 @@ function apply(t) {
 }
 
 // Chrome gives several guesses. Prefer the one that sounds most like a command.
-const KNOWN = ["poll", "prediction", "spin", "wheel", "pin", "unpin", "clip", "raid", "ad break", "scene", "cam", "full screen", "slow mode", "only", "shoutout", "timeout", "ban", "title", "category", "announce", "replay", "mute", "game"];
+const KNOWN = ["poll", "prediction", "spin", "wheel", "pin", "unpin", "clip", "raid", "ad break", "scene", "cam", "full screen", "slow mode", "only", "shoutout", "timeout", "ban", "title", "category", "announce", "replay", "mute", "game", "skip", "song", "music"];
 export function bestGuess(guesses) {
   const names = settings.commands.map((c) => c.name.replace(/_/g, " "));
   const score = (t) => { const f = ` ${fixWords(t)} `; return [...KNOWN, ...names].filter((k) => f.includes(` ${k} `)).length; };
@@ -72,5 +72,5 @@ export function bestGuess(guesses) {
 // and without "Hey Isaac" an echo does nothing.
 export const hints = () => {
   const mine = [...settings.commands.map((c) => c.name.replace(/_/g, " ")), ...Object.values(settings.mishears || {}), ...new Set(settings.knowledge.match(/\b[A-Z][\w']+/g) || [])];
-  return ("Start a poll, left or right? Run a prediction. Spin the wheel. Clip that. Pin that. Run an ad. Full screen cam. Slow mode on. Start a raid. Give a shoutout. " + mine.join(", ")).slice(0, 600) + ".";
+  return ("Start a poll, left or right? Run a prediction. Spin the wheel. Clip that. Pin that. Run an ad. Full screen cam. Slow mode on. Start a raid. Give a shoutout. Skip this song. " + mine.join(", ")).slice(0, 600) + ".";
 };

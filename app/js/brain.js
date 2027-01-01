@@ -63,7 +63,7 @@ export async function ask({ text, by, via, others }) {
       const cmd = a.name.startsWith("cmd_") && settings.commands.find((c) => "cmd_" + c.name === a.name);
       const r = cmd ? await runCommand(cmd, a.inputs || {}, ctx) : await runAction(a.name, a.inputs || {}, ctx);
       if (r?.held) held.push(r.held);
-      else if ((cmd ? cmd.steps.map((s) => s.action) : [a.name]).some((n) => ["say", "announce", "pin_message", "clip"].includes(n))) posted = true;
+      else if ((cmd ? cmd.steps.map((s) => s.action) : [a.name]).some((n) => ["say", "announce", "pin_message", "clip", "now_playing"].includes(n))) posted = true;
     } catch (e) { failed.push(e.message); log("error", `${a.name}: ${e.message}`); }
   }
   // Problems stay on the control panel. Chat only hears about things that worked.

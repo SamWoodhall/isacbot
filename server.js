@@ -9,6 +9,7 @@ import path from "node:path";
 import { spawn, execFile, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as whisper from "./whisper.js";
+import { spotify, stop as stopSpotify } from "./spotify.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(ROOT, "app");
@@ -244,6 +245,7 @@ const server = http.createServer(async (req, res) => {
         const m = await body(req);
         broadcast("hud", m); return json(200, { ok: true, listeners: clients.hud.size });
       }
+      if (p === "/api/spotify" && req.method === "POST") return json(200, await spotify((await body(req)).do));
       if (p === "/api/link" && req.method === "POST") { const b = await body(req); return json(200, { result: await callLink(b.link, b.data || {}) }); }
       if (p === "/api/do" && req.method === "POST") return json(200, { result: await relay(await body(req)) });
       if (p === "/api/done" && req.method === "POST") { const b = await body(req), w = waiting.get(b.id); waiting.delete(b.id); b.error ? w?.no(new Error(b.error)) : w?.ok(b.result); return json(200, {}); }
@@ -258,7 +260,7 @@ const server = http.createServer(async (req, res) => {
 
 export const url = ORIGIN + "/";
 export const start = () => new Promise((ok, no) => { server.once("error", no); server.listen(PORT, "127.0.0.1", () => { whisper.start(); ok(); }); });
-export function stop() { for (const { brain } of brains.values()) brain.kill(); whisper.stop(); server.closeAllConnections?.(); server.close(); }
+export function stop() { for (const { brain } of brains.values()) brain.kill(); whisper.stop(); stopSpotify(); server.closeAllConnections?.(); server.close(); }
 
 // "node server.js" runs ISAC without the app, for working on him.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

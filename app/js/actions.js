@@ -163,7 +163,15 @@ export const ACTIONS = {
     run: async (a) => { await obs("TriggerHotkeyByName", { hotkeyName: a.hotkey }); return "Pressed."; } },
   save_replay: { label: "Save the OBS replay buffer", group: "OBS", about: "Save the replay buffer. It must be running in OBS.", inputs: {},
     run: async () => { await obs("SaveReplayBuffer"); return "Replay saved."; } },
+
+  // ---- Music ----
+  spotify: { label: "Control Spotify", group: "Music", about: "Skip, go back, pause or play the music in Spotify. \"Skip this\", \"next song\" and \"not this one\" mean next. Can't pick a particular song or change the volume.",
+    inputs: { do: { type: "choice", about: "What to do", options: ["next", "previous", "pause", "play"] } },
+    run: async (a) => { const s = await api("spotify", { do: a.do }); return a.do === "pause" ? "Music paused." : `Playing ${song(s)}.`; } },
+  now_playing: { label: "Say what song is playing", group: "Music", safe: true, about: "Post the song playing in Spotify right now in chat.", inputs: {},
+    run: async () => { const s = await api("spotify", { do: "now" }); if (!s.playing) throw new Error("Nothing's playing in Spotify."); await sendChat(`Now playing: ${song(s)}`); return `Playing ${song(s)}.`; } },
 };
+export const song = (s) => (s.artist ? `${s.title} by ${s.artist}` : s.title);
 
 const RANK = { viewer: 0, mod: 1, streamer: 2 };
 export const allowed = (role, who) => RANK[role] >= RANK[who];
