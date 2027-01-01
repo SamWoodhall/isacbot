@@ -12,7 +12,7 @@ Before you look at or change anything, tell the streamer in your own words, in a
 
 - **What this is:** ISAC is a voice commander for his stream. He says "Hey Isaac" and what he wants, ISAC does it, and a short confirmation goes in chat. ISAC never talks back.
 - **How it works:** it runs on his PC and his own Claude plan. ISAC acts through a bot account and presses the buttons his setup already has. Nothing he's built gets replaced.
-- **It comes with design choices and ideas:** ISAC puts nothing on stream by himself. The recommended look is a single waveform bar that runs across his HUD, or across his chat window, whenever ISAC is active. Say that it's a starting point, he can change any of it, and you'll suggest the cleanest spot once you've seen his HUD.
+- **It comes with design choices and ideas:** ISAC has his own small overlay for timers, counters and messages, which stays empty until asked. The recommended look is a single waveform bar that runs across his HUD, or across his chat window, whenever ISAC is active. Say that it's a starting point, he can change any of it, and you'll suggest the cleanest spot once you've seen his HUD.
 - **What happens next:** you'll look through his setup without changing anything, show him a plan, and wait for his yes.
 
 Then list the recommendations you'd start with: spin the wheel, game scene, full screen cam, start a poll, pin a message and clip that. Ask if there's anything else he'd love to say out loud.
@@ -25,7 +25,8 @@ Work through this in order. Don't skip step 3.
 
    | They already have | Use |
    |---|---|
-   | A chat command | `chat_command` with that text. The bot types it (see "Two accounts") |
+   | A StreamElements command | Nothing to build. Have him add his channel in Settings, Connections (see "StreamElements and links") |
+   | Another chat command | `chat_command` with that text. The bot types it (see "Two accounts") |
    | Streamer.bot, or a tool with a local address | a link in `links`, then `use_link` |
    | An OBS scene, source or hotkey | `switch_scene`, `show_source`, `obs_hotkey` |
    | Code inside the HUD page | `hud_event`, and a listener in the HUD |
@@ -52,6 +53,7 @@ mic -> Whisper on this PC -> wake phrase -> ISAC -> Claude Code (their plan) -> 
 | `my-isaac.json` | Everything specific to this streamer. Edit this. Changes load within a second or two |
 | `my-isaac.example.json` | A starting point, if that file doesn't exist yet |
 | `backups/` | Dated copies of his settings. Copy one over `my-isaac.json` to go back |
+| `overlay.css` | Optional. Your restyle of ISAC's own overlay |
 | `HUD-GUIDE.md` | The design brief and signals for the bar you build in his HUD |
 
 Two addresses help you, in a browser or with `curl`:
@@ -76,13 +78,28 @@ How chat questions are kept safe: the Claude with `chatAbout` can't search the w
 ## Spotify
 `spotify` (next, previous, pause, play) and `now_playing` use Windows' media controls, so there's no login. Spotify must be playing on the same PC as ISAC. A `!song` trigger for viewers is a command with one `now_playing` step and `"who": "viewer"`. Don't add one if his existing bot already has it.
 
+## StreamElements and links
+He adds his channel name in Settings, Connections (`seChannel`). ISAC reads the public command list, with no login, and refreshes it every hour. `stream_command` has the bot type one. Commands that ban, raid or are for the channel owner are off or left out. He switches them on and off in Settings, Commands. Don't copy his StreamElements commands into `commands`.
+
+`socials` and `customLinks` (Settings, Links) are posted with `share_link`. They're public, so chat can be given them too. If he has his own command with the same name, ISAC runs that.
+
+## On screen
+ISAC has one overlay: `http://localhost:4747/screen`, added to OBS once as a Browser source at canvas size. He can show a message, timer, counter or picture there, and change or remove them: `screen_show`, `screen_change`, `screen_remove`.
+
+**That overlay is the only thing on stream ISAC may draw on or change.** Don't give him a way to edit the HUD or other overlays. Things the streamer's setup already does, such as switching scenes or spinning the wheel, are still fine.
+
+To match it to his look, write `overlay.css` in this folder. It loads after ISAC's own styles and updates never replace it. Refresh the Browser source to see it. Main parts: `.card`, `.card p`, `.card .big`, `.card.timer`, `.card.counter`, `.card.image`, and the positions `.top .bottom .left .right .middle .centre`. His accent colour is `var(--c)`. For more than a restyle, ask whoever set ISAC up.
+
+## Voice check
+Settings, Voice has a check where he reads a few lines out. It saves how his voice comes out in `wakeHeard` and `mishears`. Have him run it before you add `mishears` by hand.
+
 ## Two accounts
 The **bot account** does everything a moderator can: chat, commands, pins, shoutouts, chat modes, timeouts, clips. The **main account** is optional and only has permission for what Twitch keeps for the channel owner: polls, predictions, title and category, ads, raids. ISAC never falls back from one to the other. Keep that separation.
 
 Check that their existing tools react to `!spin` when the **bot** types it. Some ignore other bots, or messages from the account they run on. Fixes, best first: allow the bot's name in that tool, call the tool through a link, or set `"commandsFrom": "streamer"` and have them reconnect the main account.
 
 ## my-isaac.json
-The panel saves here too, so re-read the file just before editing and keep keys you don't recognise. Main keys: `name`, `wakePhrases`, `knowledge`, `accent`, `chatWord`, `commandsFrom`, `chatConfirm` (the one line in chat), `listenWhen` (`obs`, `launch`, `manual`), `blockedWords`, `mishears`, `actions`, `commands`, `links`, `allowedPages`. Leave out anything you don't want to change.
+The panel saves here too, so re-read the file just before editing and keep keys you don't recognise. Main keys: `name`, `wakePhrases`, `knowledge`, `accent`, `chatWord`, `commandsFrom`, `chatConfirm` (the one line in chat), `listenWhen` (`obs`, `launch`, `manual`), `blockedWords`, `mishears`, `wakeHeard`, `seChannel`, `socials`, `customLinks`, `actions`, `commands`, `links`, `allowedPages`. Leave out anything you don't want to change.
 
 Put what each scene is for in `knowledge` ("Game = gameplay with small cam. Full = full screen cam"), so loose phrasing works.
 

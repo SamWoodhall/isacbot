@@ -16,6 +16,11 @@ export const DEFAULTS = {
   chatDo: "", // custom instructions for answers: tone and habits
   chatDont: "", // what he must never say
   chatAbout: "", // what chat can be told about the streamer. Public
+  seChannel: "", // StreamElements channel to read commands from. Public, no login
+  seOff: [], seOn: [], // which of those commands he's switched off or on
+  socials: {}, // twitch, youtube, twitter, tiktok, instagram, discord
+  customLinks: [], // [{ name, url }]
+  wakeHeard: [], // other ways Whisper hears the wake phrase in his voice, from the voice check
   helpers: [], // trusted helpers: [{ id, login }], added in Settings
   commandsFrom: "bot", // who types commands like !spin: bot | streamer
   chatWord: "!isaac",

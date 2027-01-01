@@ -160,11 +160,15 @@ const askClaude = (b) => { const j = (lines.get(b.slot) || Promise.resolve()).th
 setInterval(() => { for (const [slot, { brain }] of brains) if (slot !== "live" && !brain.job && !brain.dead && Date.now() - brain.used > 600000) { brain.kill(); brains.delete(slot); } }, 60000).unref();
 
 // ---- Live signals (Server-Sent Events) -------------------------------------
-const clients = { hud: new Set(), panel: new Set() };
+const clients = { hud: new Set(), panel: new Set(), screen: new Set() };
+// What ISAC has on his own overlay. Kept here so OBS can reload without losing it.
+let screenItems = [];
+const screenNow = () => { const now = Date.now(); screenItems = screenItems.filter((i) => !i.until || i.until > now); return { items: screenItems, now, color: readSettings().accent }; };
 function broadcast(to, msg) { const s = `data: ${JSON.stringify(msg)}\n\n`; for (const r of clients[to]) r.write(s); }
 function stream(to, req, res) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", ...(to === "hud" ? { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true" } : {}) });
   res.write("retry: 2000\n\n"); clients[to].add(res);
+  if (to === "screen") res.write(`data: ${JSON.stringify(screenNow())}\n\n`);
   req.on("close", () => clients[to].delete(res));
 }
 setInterval(() => { for (const s of Object.values(clients)) for (const r of s) r.write(": still here\n\n"); }, 20000).unref();
@@ -245,13 +249,18 @@ const server = http.createServer(async (req, res) => {
         const m = await body(req);
         broadcast("hud", m); return json(200, { ok: true, listeners: clients.hud.size });
       }
+      if (p === "/api/screen" && req.method === "GET") return json(200, { ...screenNow(), watching: clients.screen.size });
+      if (p === "/api/screen" && req.method === "POST") { const b = await body(req); screenItems = (Array.isArray(b.items) ? b.items : []).slice(-8); broadcast("screen", screenNow()); return json(200, { ...screenNow(), watching: clients.screen.size }); }
       if (p === "/api/spotify" && req.method === "POST") return json(200, await spotify((await body(req)).do));
       if (p === "/api/link" && req.method === "POST") { const b = await body(req); return json(200, { result: await callLink(b.link, b.data || {}) }); }
       if (p === "/api/do" && req.method === "POST") return json(200, { result: await relay(await body(req)) });
       if (p === "/api/done" && req.method === "POST") { const b = await body(req), w = waiting.get(b.id); waiting.delete(b.id); b.error ? w?.no(new Error(b.error)) : w?.ok(b.result); return json(200, {}); }
       return json(404, { error: "Nothing here." });
     }
-    const file = path.normalize(path.join(APP, p === "/" ? (isApp(req) ? "index.html" : "return.html") : decodeURIComponent(p)));
+    if (p === "/screen-feed") return stream("screen", req, res);
+    // His Claude can restyle the overlay with this file. Missing is fine.
+    if (p === "/overlay.css") { let css = ""; try { css = fs.readFileSync(path.join(DATA, "overlay.css")); } catch { /* none yet */ } res.writeHead(200, { "Content-Type": "text/css", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }); return res.end(css); }
+    const file = path.normalize(path.join(APP, p === "/screen" ? "screen.html" : p === "/" ? (isApp(req) ? "index.html" : "return.html") : decodeURIComponent(p)));
     if (!file.startsWith(APP + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return json(404, { error: "Not found." });
     res.writeHead(200, { "Content-Type": (TYPES[path.extname(file)] || "application/octet-stream") + (/\.(html|js|css)$/.test(file) ? "; charset=utf-8" : ""), "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
     fs.createReadStream(file).pipe(res);

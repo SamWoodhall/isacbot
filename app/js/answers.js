@@ -9,6 +9,7 @@
 //    If any step isn't happy, nothing is posted and Home says why.
 import { settings, secrets, api, log } from "./store.js";
 import { chatLog, helix, blocked } from "./twitch.js";
+import { links } from "./stream.js";
 
 let waiting = [], changed = () => {};
 const lastAsked = new Map();
@@ -97,7 +98,7 @@ const notesPrompt = () => `You sort viewers' questions on a Twitch stream, and a
 
 The notes are everything you know about the streamer${secrets.channel?.login ? `, whose channel is ${secrets.channel.login}` : ""}. He wrote them for chat to hear:
 <notes>
-${about() || "(empty)"}
+${[about(), links().map((l) => `${l.name} link: ${l.url}`).join("\n")].filter(Boolean).join("\n") || "(empty)"}
 </notes>
 
 Choose "about":
@@ -133,7 +134,7 @@ export async function answerForChat(question) {
   let said, raw; // checked as Claude wrote it, and again after tidying
   if (first.about === "streamer") {
     if (first.inNotes !== true || !first.answer?.trim()) return no("About me doesn't cover that, so nothing was posted.");
-    said = tidy(raw = first.answer, about());
+    said = tidy(raw = first.answer, about() + " " + links().map((l) => l.url).join(" "));
   } else if (first.about === "general") {
     if (namesHim(q)) return no("It's about you but isn't in About me, so nothing was posted.");
     const second = await api("ask", { slot: "chat-search", fresh: true, search: true, system: searchPrompt(), schema: shape({ answer: ANSWER, skip: SKIP }, ["answer", "skip"]), text: `[Now: ${clock()}]\n${ask}` });

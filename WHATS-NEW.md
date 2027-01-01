@@ -1,2 +1,5 @@
-- Control Spotify: "Hey Isaac, skip this song". He can also go back, pause, play, and tell chat what song is on
-- There's nothing to sign in to. Spotify just needs to be playing on the same PC as ISAC
+- Use your StreamElements commands by voice. Add your channel name once in Settings, Connections, then say "Hey Isaac, plug the Discord" and he runs !discord
+- New Links page for your socials, plus your own named links
+- His own overlay: "put a ten minute timer on screen", a death counter, a message or a picture. Copy one link into OBS, in Settings, On screen. It's the only thing on your stream he can draw on
+- Voice check: read out a few lines and he learns how your voice comes out. Settings, Voice
+- Control Spotify: skip, go back, pause, play, or ask what song is on. Spotify has to be playing on the same PC

@@ -24,7 +24,7 @@ The streamer can change any of these, but don't undo them by accident.
 - **He acts straight away.** There's no confirm step unless the streamer turns on "Ask first" for an action.
 - **The bot account does the work.** The streamer's main account is optional, and only for what Twitch keeps for the channel owner: polls, predictions, title, category, ads and raids.
 - **No API bill.** He runs on the streamer's Claude plan and refuses to use a paid API login.
-- **Nothing on stream by default.** You build one waveform bar into the streamer's HUD, in his style.
+- **Nothing on stream until he asks.** ISAC has one overlay of his own for timers, counters, messages and pictures, added to OBS by the streamer. It's the only thing on screen he can draw on. Separately, you build one waveform bar into the streamer's HUD, in his style.
 - **He connects to what the streamer already has.** That includes the wheel: viewers type `!spin`, it lands on something like the full screen cam, and the scene switches. ISAC just types `!spin`.
 
 ## What he can do today

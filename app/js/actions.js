@@ -9,6 +9,8 @@
 import { helix, findUser, sendChat, channelId, moderatorId, chatLog, blocked } from "./twitch.js";
 import { obs, overlay } from "./obs.js";
 import { settings, api, log } from "./store.js";
+import { runCommandNamed, shareLink } from "./stream.js";
+import * as onscreen from "./screen.js";
 
 const text = (about, maxLen, extra) => ({ type: "text", about, maxLen, ...extra });
 const whole = (about, min, max, fallback) => ({ type: "number", about, min, max, fallback });
@@ -73,6 +75,13 @@ export const ACTIONS = {
     } },
 
   // ---- Existing setup ----
+  stream_command: { label: "Run a StreamElements command", group: "Your setup",
+    about: "Run one of the streamer's own StreamElements chat commands from the list below. \"Plug the merch\", \"show them my PC\" and \"do the lurk one\" all mean a command.",
+    inputs: { name: text("The command's name from the list, without the !", 40), extra: text("Anything that goes after it, such as a username for shoutout", 150, { optional: true }) },
+    run: (a) => runCommandNamed(a.name, a.extra) },
+  share_link: { label: "Post a link in chat", group: "Your setup",
+    about: "Post one of his saved links. \"Plug the Discord\" or \"drop my YouTube\" means this.",
+    inputs: { name: text("The link's name from the list, or \"all\" for every social", 40) }, run: (a) => shareLink(a.name) },
   chat_command: { label: "Use an existing chat command", group: "Your setup",
     about: "Type a chat command such as !spin, so bots and tools that already listen to chat react to it.",
     inputs: { text: text("The command, starting with !", 200) },
@@ -163,6 +172,16 @@ export const ACTIONS = {
     run: async (a) => { await obs("TriggerHotkeyByName", { hotkeyName: a.hotkey }); return "Pressed."; } },
   save_replay: { label: "Save the OBS replay buffer", group: "OBS", about: "Save the replay buffer. It must be running in OBS.", inputs: {},
     run: async () => { await obs("SaveReplayBuffer"); return "Replay saved."; } },
+
+  // ---- On screen: only ever ISAC's own overlay ----
+  screen_show: { label: "Put something on screen", group: "On screen",
+    about: "Put a message, timer, counter or picture on ISAC's own stream overlay. Use the same name again to replace it.",
+    inputs: { name: text("A short name for it, like deaths or break", 40), kind: { type: "choice", about: "What it is", options: ["message", "timer", "counter", "image"] }, text: text("The words to show, or a label such as Deaths or Back in", 160, { optional: true }), minutes: { type: "number", about: "Timers only: minutes", min: 1, max: 600, optional: true }, start: { type: "number", about: "Counters only: starting number", min: -9999, max: 99999, optional: true }, image: text("Images only: the https link he gave", 1000, { optional: true }),
+      position: { type: "choice", about: "Only if he says where", options: ["top left", "top middle", "top right", "middle", "bottom left", "bottom middle", "bottom right"], optional: true }, seconds: { type: "number", about: "Only if he wants it to go away by itself: seconds", min: 3, max: 86400, optional: true } },
+    run: (a) => onscreen.show(a) },
+  screen_change: { label: "Change something on screen", group: "On screen", about: "Change something already on the overlay: add to a counter (\"add a death\" is 1, \"take one off\" is -1), add minutes to a timer, or change its words or place.",
+    inputs: { name: text("Its name", 40), add: { type: "number", about: "How much to add. Can be negative", min: -9999, max: 9999, optional: true }, text: text("New words", 160, { optional: true }), position: { type: "choice", about: "New place", options: ["top left", "top middle", "top right", "middle", "bottom left", "bottom middle", "bottom right"], optional: true } }, run: (a) => onscreen.change(a) },
+  screen_remove: { label: "Take something off screen", group: "On screen", about: "Take something off the overlay.", inputs: { name: text("Its name, or everything", 40) }, run: (a) => onscreen.remove(a.name) },
 
   // ---- Music ----
   spotify: { label: "Control Spotify", group: "Music", about: "Skip, go back, pause or play the music in Spotify. \"Skip this\", \"next song\" and \"not this one\" mean next. Can't pick a particular song or change the volume.",

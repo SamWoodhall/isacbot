@@ -1,6 +1,6 @@
 # ISAC's waveform bar: design brief for Claude
 
-ISAC draws nothing on stream. He sends signals, and you build the visual into the streamer's own HUD, in the HUD's own style. Keep it to this one thing.
+This guide is for the bar that shows when ISAC is active. (Timers, counters and messages go on his own overlay, see `CLAUDE.md`.) He sends signals, and you build the visual into the streamer's own HUD, in the HUD's own style. Keep it to this one thing.
 
 ## The idea
 **Whenever ISAC is active, a waveform bar animates across the HUD or across the chat window, whichever is cleanest. When he's done, it's gone.**

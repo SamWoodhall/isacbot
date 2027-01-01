@@ -22,9 +22,9 @@ const variants = (p) => p.replace(/^(?:hey|ok|yo)\b/, (w) => ({ hey: "(?:hey|hay
 export function findWake(text) {
   const t = norm(text);
   let best = null;
-  for (const p of settings.wakePhrases) {
+  for (const [p, learnt] of [...settings.wakePhrases.map((w) => [w]), ...(settings.wakeHeard || []).map((w) => [w, true])]) {
     if (!norm(p)) continue;
-    const m = new RegExp(`(?:^| )${variants(norm(p))}(?: |$)`).exec(t);
+    const m = new RegExp(`(?:^| )${learnt ? norm(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : variants(norm(p))}(?: |$)`).exec(t);
     if (m && (!best || m.index < best.index)) best = { index: m.index, words: t.slice(0, m.index + m[0].length).trim().split(" ").length };
   }
   // Everything after his name, with its punctuation, which helps Claude.

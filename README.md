@@ -24,6 +24,12 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 
 **Spotify** needs no sign-in, but it has to be playing on the same PC as ISAC. He can skip, go back, pause, play and name the song. He can't pick a song or change the volume.
 
+**Your StreamElements commands:** in Settings, Connections, add your channel name. He reads your public command list, so "plug the Discord" runs `!discord`. There's no sign-in, and he picks up changes by himself. You choose which ones he can use in Settings, Commands. His bot account types them, so test one first.
+
+**Links:** save your socials and any other link by name in Settings, Links. He posts them when you ask, or runs your own command for it if you have one.
+
+**On screen:** in Settings, On screen, copy his overlay link into an OBS Browser source, once. Then say "put a ten minute timer on screen, back in", "put up a death counter", "add a death" or "clear the screen". It's the only thing on your stream he can draw on.
+
 **Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
 
 **Chat can ask** once you turn it on in the **Chat** tab. It's off until you do. Chat can only ask questions, never run commands. They type `!isac` and a question (`!ask` works too), and it waits on Home. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
@@ -49,8 +55,11 @@ In **Settings**, press **Copy report** and send it to whoever set ISAC up for yo
 | Problem | Try |
 |---|---|
 | He doesn't hear you | Settings, Voice. Then Windows Settings, Privacy, Microphone: let desktop apps use it |
-| He mishears a word | Settings, Voice. Add it under Words he mishears, as: heard = meant |
+| He misses his name, or mishears you | Settings, Voice: run the voice check |
+| He mishears one word | Settings, Voice. Add it under Words he mishears, as: heard = meant |
 | Twitch says the redirect doesn't match | The address in your Twitch app must be exactly `http://localhost:4747/` |
+| Your command doesn't run when he types it | Your bot may ignore other bots. Allow his bot account there, or make him a mod |
+| Nothing shows on screen | Settings, On screen says whether the overlay is open. In OBS, check the source is in the scene you're on |
 | OBS won't connect | The Settings says why, under OBS |
 | Stream lags while you talk | Update your NVIDIA driver, cap the game's frame rate, and run OBS as administrator |
 

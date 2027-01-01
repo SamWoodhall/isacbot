@@ -199,7 +199,7 @@ function receive(ev) {
   const badges = (ev.badges || []).map((b) => b.set_id);
   const role = ev.chatter_user_id === ev.broadcaster_user_id ? "streamer"
     : badges.includes("moderator") || badges.includes("lead_moderator") ? "mod" : "viewer";
-  const msg = { id: ev.message_id, user: ev.chatter_user_login, name: ev.chatter_user_name, userId: ev.chatter_user_id, role, text: ev.message.text };
+  const msg = { id: ev.message_id, user: ev.chatter_user_login, name: ev.chatter_user_name, userId: ev.chatter_user_id, role, text: ev.message.text, at: Date.now() };
   chatLog.push(msg); if (chatLog.length > 200) chatLog.shift();
   handler(msg);
 }

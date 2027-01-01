@@ -3,12 +3,16 @@ import { settings, secrets, loadSettings, save, saveSecrets, onChange, onLog, lo
 import * as twitch from "./twitch.js";
 import * as obs from "./obs.js";
 import * as voice from "./voice.js";
-import { microphones } from "./ear.js";
+import { microphones, openEar } from "./ear.js";
 import { ACTIONS, rule, clean, song } from "./actions.js";
 import { runAction, runCommand, runTrigger, commandRule, confirm, cancel, getPending, onPending } from "./runner.js";
 import { ask, warmUp, addEvent } from "./brain.js";
 import { answer, answerForChat, askFromChat, dismiss, questions, onQuestions, problemInNotes } from "./answers.js";
 import { isHelper, helperAsks } from "./helpers.js";
+import * as stream from "./stream.js";
+import * as onscreen from "./screen.js";
+import { learnWake, learnWords, norm } from "./learn.js";
+import { fixWords } from "./words.js";
 import { checkPack, installPack, exportPack, buildBrief, draftPack } from "./packs.js";
 
 const $ = (s) => document.querySelector(s);
@@ -129,8 +133,8 @@ twitch.onChatState(() => drawStatus());
 // Three tabs. Everything that only needs setting once lives in Settings.
 let tab = "Home", section = "Connections", showAll = false, opened = new Set();
 const TABS = { Home: home, Chat: chatTab, Settings: settingsTab };
-const SECTIONS = { Connections: connections, Commands: commands, Voice: voiceTab, Helpers: helpersTab, About: aboutTab };
-const go = (t, s) => { tab = t; if (s) section = s; draw(); window.scrollTo(0, 0); };
+const SECTIONS = { Connections: connections, Commands: commands, Links: linksTab, "On screen": screenTab, Voice: voiceTab, Helpers: helpersTab, About: aboutTab };
+const go = (t, s) => { if (lesson && !(t === "Settings" && (s || section) === "Voice")) { lesson.ear?.close(); const on = lesson.wasOn; lesson = null; if (on) voice.startListening(); } tab = t; if (s) section = s; draw(); window.scrollTo(0, 0); };
 const inSettings = (s) => tab === "Settings" && (!s || section === s);
 function draw() {
   document.documentElement.style.setProperty("--c", settings.accent);
@@ -282,6 +286,9 @@ function connections() {
       el("div", { class: "row" }, el("button", { onclick: () => { saveSecrets({ obsWanted: true }); obs.startObs(); draw(); } }, "Connect"), obs.obsState !== "off" ? el("button", { class: "ghost", onclick: () => { saveSecrets({ obsWanted: false }); obs.stopObs(); draw(); } }, "Disconnect") : null),
       more("Different port?", el("label", {}, el("span", {}, "Address. Leave it on 127.0.0.1, even if OBS shows a different IP"), el("input", { value: settings.obsAddress, onchange: (e) => save({ obsAddress: e.target.value.trim() }) })))),
     step("Main account", secrets.streamer ? [secrets.streamer.login, true] : ["Optional", false], true, el("p", {}, "Adds polls, predictions, title and category changes, ads and raids, because Twitch keeps those for the channel owner. This login can't do anything else" + (settings.commandsFrom === "streamer" ? ", apart from typing your chat commands." : ".")), acct("streamer", "Connect my main account")),
+    step("StreamElements", stream.loaded ? [`${stream.list.length} commands`, true] : ["Optional", false], true, el("p", {}, `He reads your command list, so "plug the Discord" runs !discord. There's no login, and he can't change anything there.`),
+      el("form", { class: "row", onsubmit: attempt(async (e) => { const b = e.target.querySelector("button"); b.disabled = true; try { await connectSE(e.target.elements.se.value); } finally { b.disabled = false; } }) }, el("input", { name: "se", style: "flex:1;min-width:180px;width:auto", placeholder: "Your channel name", "aria-label": "StreamElements channel", value: settings.seChannel || secrets.channel?.login || "" }), el("button", {}, stream.loaded ? "Refresh" : "Connect")),
+      stream.problem ? el("p", { class: "bad" }, stream.problem) : null, stream.loaded ? el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => go("Settings", "Commands") }, "Choose which ones he can run")) : null),
     step("Spotify", ["Optional", false], true, el("p", {}, "There's nothing to sign in to. If Spotify's playing on this PC, just say \"Hey Isaac, skip this song\". He can also go back, pause, play, and tell chat what's on."),
       el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => { const s = await api("spotify", { do: "now" }); $("#song").textContent = s.playing ? `It works. Playing ${song(s)}.` : `It works. ${song(s)} is paused.`; }) }, "Check it works")), el("p", { id: "song", class: "warn", role: "status" })),
     step("Your HUD", ["Optional", false], true, el("p", {}, "ISAC puts nothing on stream himself. Your Claude can build a waveform bar into your HUD from HUD-GUIDE.md in his folder. Once it's in, run this to see it work."), el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(test) }, "Test the HUD bar"))),
@@ -306,6 +313,9 @@ function commands() {
   const wish = el("textarea", { "aria-label": "What you'd like", placeholder: "When I say boss time, switch to my Gameplay scene and tell chat to brace" }), paste = el("textarea", { "aria-label": "Block from Claude", placeholder: "Paste the block Claude gave you" });
   return [title("Commands"),
     part("Yours", own.length ? "" : "None yet. Describe one below and he'll make it.", own.length ? el("div", { class: "box list" }, own) : null),
+    part("From StreamElements", stream.loaded ? `${stream.list.filter(stream.isOn).length} of ${stream.list.length} on. Say what you want and he'll pick the right one.` : "Connect it and he can run the commands you already have.",
+      stream.loaded ? more("Choose which ones", el("div", { class: "box list", style: "max-height:460px;overflow:auto" }, stream.list.map((c) => el("label", { class: "check" }, el("span", {}, "!" + c.name, c.about ? el("span", { class: "who" }, c.about) : null), el("input", { type: "checkbox", role: "switch", checked: stream.isOn(c), onchange: (e) => { stream.setOn(c, e.target.checked); warmSoon(); } })))))
+        : el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { openStep = "StreamElements"; go("Settings", "Connections"); } }, "Connect StreamElements"))),
     part("Make a new one", "Say what you'd like in your own words.", wish,
       el("div", { class: "row" }, el("button", { disabled: drafting, onclick: attempt(async (e) => {
         const w = wish.value.trim(); if (!w) return toast("Say what you'd like first.");
@@ -319,8 +329,71 @@ function commands() {
       more("Ask me first", el("p", { class: "dim" }, "He'll wait for you to say \"confirm\" before doing these."), el("div", { class: "box list" }, Object.entries(ACTIONS).map(([id, a]) => sw(id, a.label, "confirm"))))),
     part("Help him understand", "What each scene is for, and what your commands do.", el("textarea", { "aria-label": "Things ISAC should know", value: settings.knowledge, placeholder: "Game is gameplay with a small cam. Full is full screen cam.", onchange: (e) => save({ knowledge: e.target.value }) }))];
 }
+let warming; const warmSoon = () => { clearTimeout(warming); warming = setTimeout(warmUp, 3000); };
+async function connectSE(channel) {
+  await stream.loadCommands(channel); const n = stream.fillLinks(); openStep = "StreamElements"; draw(); warmUp();
+  toast(`Found ${stream.list.length} commands${n ? ` and filled in ${n} link${n === 1 ? "" : "s"}` : ""}.`);
+}
+function linksTab() {
+  const box = (label, value, hint, put) => el("label", {}, el("span", {}, label), el("input", { value: value || "", placeholder: hint, maxLength: 500, onchange: attempt(async (e) => { const v = stream.tidyLink(e.target.value); put(v); e.target.value = v; warmSoon(); }) }));
+  return [title("Links", `Say "Hey Isaac, plug the Discord" and he'll post it. If you have a command for it, he runs that instead.`),
+    part("Socials", "", ...stream.SOCIALS.map(([k, name, hint]) => box(name, settings.socials[k], hint, (v) => save({ socials: { ...settings.socials, [k]: v } }))),
+      el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => { if (!stream.loaded) await stream.loadCommands(settings.seChannel || secrets.channel?.login); const n = stream.fillLinks(); draw(); warmUp(); toast(n ? `Filled in ${n} link${n === 1 ? "" : "s"} from your commands.` : "Nothing new to fill in."); }) }, "Fill in from StreamElements"))),
+    part("Your own links", "A tip page, merch, a sponsor: anything you'd plug by name.",
+      settings.customLinks.length ? el("div", { class: "box list" }, settings.customLinks.map((l) => el("div", { class: "item" }, el("p", {}, l.name, el("span", { class: "who" }, l.url)), el("button", { class: "link", onclick: () => { save({ customLinks: settings.customLinks.filter((x) => x !== l) }); draw(); warmSoon(); } }, "Remove")))) : null,
+      el("form", { class: "box stack", onsubmit: attempt((e) => { const f = e.target.elements, name = f.name.value.trim().slice(0, 40), url = stream.tidyLink(f.url.value); if (!name || !url) return toast("It needs a name and a link."); save({ customLinks: [...settings.customLinks.filter((x) => x.name.toLowerCase() !== name.toLowerCase()), { name, url }] }); draw(); warmSoon(); }) },
+        el("div", { class: "two" }, el("label", {}, el("span", {}, "Name, as you'd say it"), el("input", { name: "name", placeholder: "Merch", maxLength: 40 })), el("label", {}, el("span", {}, "Link"), el("input", { name: "url", placeholder: "yourshop.com", maxLength: 500 }))), el("div", { class: "row" }, el("button", {}, "Add link")))),
+    el("p", { class: "dim" }, "These links are public, so he can also give them to chat when someone asks.")];
+}
+function screenTab() {
+  const list = onscreen.items;
+  return [title("On screen", "ISAC's own overlay. It's the only thing on your stream he can change."),
+    part("1. Add it to OBS once", "Add a Browser source, paste this link, and set it to your canvas size, usually 1920 by 1080.", el("div", { class: "row" }, el("code", { id: "screen-link" }, onscreen.link()), el("button", { onclick: () => copy(onscreen.link(), "Link copied.") }, "Copy link")),
+      el("p", { class: onscreen.watching ? "" : "dim", id: "screen-open" }, onscreen.watching ? "It's open and working." : "Not open anywhere yet.")),
+    part("2. Ask for things", "", el("div", { class: "box list" }, ['"Put a ten minute timer on screen, back in"', '"Put a death counter bottom left", then "add a death"', '"Show a message, new video tonight, for thirty seconds"', '"Clear the screen"'].map((t) => el("div", { class: "item", style: "min-height:52px" }, el("p", {}, t)))),
+      el("p", { class: "dim" }, "For a picture, paste its link in the box on Home and say what to do with it."), el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(async () => toast(await onscreen.show({ name: "test", kind: "message", text: "ISAC online", position: "middle", seconds: 6 }))) }, "Test it"))),
+    list.length ? part("On screen now", "", el("div", { class: "box list" }, list.map((i) => el("div", { class: "item" }, el("p", {}, i.text || i.id, el("span", { class: "who" }, `${i.kind}, ${i.position}`)), el("button", { class: "link", onclick: attempt(async () => { await onscreen.remove(i.id); }) }, "Remove"))))) : null];
+}
+onscreen.onScreen(() => { if (inSettings("On screen")) draw(); });
+setInterval(() => { if (inSettings("On screen")) onscreen.refresh().catch(() => {}); }, 4000);
+
+// ---- Voice check: a few rounds of reading out loud, like setting up Siri ----
+let lesson = null; // { i, words, got, ear, note }
+function lessonWords() {
+  const name = settings.wakePhrases[0] || "hey isaac", own = settings.commands.slice(0, 3).map((c) => c.name.replace(/_/g, " "));
+  const game = [...new Set(settings.knowledge.match(/\b[A-Z][\w']+(?: [A-Z\d][\w']*)*/g) || [])].slice(0, 2);
+  return [{ say: name, wake: true }, { say: name, wake: true }, { say: name, wake: true }, ...[...new Set([...own, "spin the wheel", "start a poll", "full screen cam", "clip that", "skip this song", ...(settings.socials.discord ? ["plug the Discord"] : []), ...game.map((g) => `switch to ${g}`)])].slice(0, 9).map((say) => ({ say }))];
+}
+async function startLesson() {
+  if (!whisper.ready) throw new Error("Set up voice first, in Connections.");
+  const wasOn = voice.listening; voice.stopListening();
+  lesson = { i: 0, words: lessonWords(), got: [], wasOn, note: "" };
+  try { lesson.ear = await openEar({ mic: settings.mic, hints: () => "", onTalking: () => {}, onPeek: () => {}, onText: (t) => lessonHeard(t), onFail: (e) => { endLesson(); toast(e.message); } }); } catch (e) { lesson = null; if (wasOn) voice.startListening(); throw e; }
+  draw();
+}
+function lessonHeard(text) {
+  if (!lesson || lesson.done || !norm(text)) return;
+  const w = lesson.words[lesson.i], ok = w.wake ? voice.findWake(text) !== null : norm(fixWords(text)) === norm(w.say) || norm(text) === norm(w.say);
+  const learnt = ok ? [] : w.wake ? [learnWake(text, w.say)].filter(Boolean).map((h) => ({ wake: h })) : learnWords(text, w.say).map(([h, m]) => ({ heard: h, meant: m }));
+  if (!ok && !learnt.length && !w.again) { w.again = true; lesson.note = `He heard "${text.trim()}". Try that one again.`; return draw(); }
+  lesson.got.push({ say: w.say, heard: text.trim(), ok, learnt }); lesson.note = ""; lesson.i++;
+  if (lesson.i >= lesson.words.length) { lesson.done = true; lesson.ear.close(); } draw();
+}
+function endLesson(keep) {
+  const l = lesson; lesson = null; if (!l) return; l.ear?.close();
+  if (keep) { const all = l.got.flatMap((g) => g.learnt); save({ wakeHeard: [...new Set([...settings.wakeHeard, ...all.filter((x) => x.wake).map((x) => x.wake)])].slice(-12), mishears: { ...settings.mishears, ...Object.fromEntries(all.filter((x) => x.heard).map((x) => [x.heard, x.meant])) } }); toast("Saved. He knows your voice a bit better now."); }
+  if (l.wasOn && !settings.standby) voice.startListening(); draw();
+}
+function lessonView() {
+  if (!lesson) return part("Teach him your voice", "Read out about a dozen short phrases. He learns how your voice gets misheard, and corrects for it. Takes a minute.", el("div", { class: "row" }, el("button", { onclick: attempt(startLesson) }, "Start voice check"), settings.wakeHeard.length ? el("button", { class: "link", onclick: () => { save({ wakeHeard: [] }); draw(); toast("Forgotten."); } }, "Forget how I say his name") : null));
+  if (!lesson.done) { const w = lesson.words[lesson.i]; return el("section", { class: "box now stack", id: "lesson", style: "text-align:center;padding:32px 20px" }, el("p", { class: "dim" }, `${lesson.i + 1} of ${lesson.words.length}. Say:`), el("h1", { role: "status" }, w.say.replace(w.wake ? /\b\w/g : /^./, (c) => c.toUpperCase())), lesson.note ? el("p", { class: "dim" }, lesson.note) : null, el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "link", onclick: () => { lesson.i++; lesson.note = ""; if (lesson.i >= lesson.words.length) { lesson.done = true; lesson.ear.close(); } draw(); } }, "Skip"), el("button", { class: "link", onclick: () => endLesson() }, "Stop"))); }
+  const right = lesson.got.filter((g) => g.ok).length, all = lesson.got.flatMap((g) => g.learnt);
+  return el("section", { class: "box stack", id: "lesson" }, el("h2", {}, all.length ? `He got ${right} of ${lesson.got.length}, and learnt ${all.length} fix${all.length === 1 ? "" : "es"}` : `He got ${right} of ${lesson.got.length}. ${right === lesson.got.length ? "Nothing to fix." : "Nothing he could safely learn."}`),
+    all.length ? el("div", { class: "list", style: "padding:0" }, all.map((x) => el("div", { class: "item" }, el("p", {}, `"${x.wake || x.heard}"`, el("span", { class: "who" }, x.wake ? "counts as his name" : `means "${x.meant}"`)), el("button", { class: "link", onclick: () => { for (const g of lesson.got) g.learnt = g.learnt.filter((y) => y !== x); draw(); } }, "Don't keep")))) : null,
+    el("div", { class: "row" }, el("button", { onclick: () => endLesson(all.length > 0) }, all.length ? "Save" : "Done"), el("button", { class: "link", onclick: () => { endLesson(); startLesson().catch((e) => toast(e.message)); } }, "Go again")));
+}
 function voiceTab() {
-  return [title("Voice"), el("div", { class: "two" }, el("label", {}, el("span", {}, "Microphone"), micPick()), el("label", {}, el("span", {}, "Listen"), pick("listenWhen", [["obs", "When OBS is open"], ["launch", "Whenever ISAC is open"], ["manual", "Only when I turn it on"]]))),
+  return [title("Voice"), lessonView(), el("div", { class: "two" }, el("label", {}, el("span", {}, "Microphone"), micPick()), el("label", {}, el("span", {}, "Listen"), pick("listenWhen", [["obs", "When OBS is open"], ["launch", "Whenever ISAC is open"], ["manual", "Only when I turn it on"]]))),
     listField("What you say to get his attention, separated by commas", "wakePhrases"),
     el("label", {}, el("span", {}, "Words he mishears, one per line"), el("textarea", { placeholder: "devision = Division\ntarkoff = Tarkov", value: Object.entries(settings.mishears).map(([a, b]) => `${a} = ${b}`).join("\n"), onchange: (e) => save({ mishears: Object.fromEntries(e.target.value.split("\n").map((l) => l.split("=").map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1])) }) }))];
 }
@@ -414,6 +487,9 @@ async function test() {
   try { const kind = await twitch.finishLogin(); if (kind) { tab = "Settings"; toast(`${kind === "bot" ? "Bot" : "Main account"} connected.`); } } catch (e) { tab = "Settings"; toast(e.message); }
   if (window.isaacApp) { about = await isaacApp.ask("about"); update = about.update; isaacApp.onUpdate((u) => { const was = update.stage; update = u; drawUpdate(); if (was !== u.stage && inSettings("About") && !document.activeElement?.matches("input,textarea,select")) draw(); }); }
   draw(); drawUpdate(); followWhisper(); connectServer(); checkClaude(); twitch.checkLogins(); setInterval(() => { if (!settings.practice) twitch.checkLogins(); }, 3600000);
+  // His commands are read each time ISAC opens, and every hour, so new ones just work.
+  const readCommands = () => { if (settings.seChannel) stream.loadCommands().then(() => { warmUp(); if (inSettings()) draw(); }).catch((e) => log("info", e.message)); }; readCommands(); setInterval(readCommands, 3600000);
+  onscreen.refresh().catch(() => {});
   twitch.startChat(); if (secrets.obsWanted) obs.startObs();
   if (settings.listenWhen === "launch" && !settings.standby) voice.startListening();
 })();
