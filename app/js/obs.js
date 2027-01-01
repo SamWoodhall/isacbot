@@ -4,7 +4,7 @@ import { settings, secrets, log, api } from "./store.js";
 let ws, wanted = false, seq = 0, retryTimer;
 const waiting = new Map();
 export let obsState = "off";
-export let obsProblem = ""; // shown under OBS on the Set up tab
+export let obsProblem = ""; // shown under OBS in Settings
 let stateHandler = () => {};
 export const onObsState = (fn) => (stateHandler = fn);
 const setState = (s, problem = "") => { if (s !== obsState || problem !== obsProblem) { const changed = s !== obsState; obsState = s; obsProblem = problem; stateHandler(s, changed); } };
@@ -43,7 +43,7 @@ function connect() {
   sock.onclose = (e) => {
     if (sock !== ws) return;
     waiting.forEach((w) => w.no(new Error("OBS disconnected."))); waiting.clear();
-    if (e.code === 4009) { log("error", "OBS rejected the password. Check it on the Set up tab."); wanted = false; setState("off", "OBS rejected the password. Copy it again from Show Connect Info, then press Connect."); return; }
+    if (e.code === 4009) { log("error", "OBS rejected the password. Check it in Settings."); wanted = false; setState("off", "OBS rejected the password. Copy it again from Show Connect Info, then press Connect."); return; }
     setState("connecting", whyNot());
     if (wanted) retryTimer = setTimeout(connect, 10000); // keeps trying until OBS opens
   };

@@ -64,7 +64,7 @@ export async function checkLogins() {
     if (!secrets[kind]) continue;
     try {
       if (!(await validate(secrets[kind].token))) {
-        log("error", `The ${kind === "bot" ? "bot's" : "main account's"} Twitch login has expired. Log in again on the Connect tab.`);
+        log("error", `The ${kind === "bot" ? "bot's" : "main account's"} Twitch login has expired. Log in again in Settings.`);
         saveSecrets({ [kind]: null });
       }
     } catch { /* offline: try again next time */ }
@@ -88,7 +88,7 @@ export async function helix(method, path, { query, body, as = OWNER_ONLY.test(pa
     return practiceReply(method, path, body);
   }
   const acct = secrets[as];
-  if (!acct) throw new Error(as === "bot" ? "The bot account isn't connected." : "Twitch only lets the channel owner do that. Connect your main account on the Set up tab.");
+  if (!acct) throw new Error(as === "bot" ? "The bot account isn't connected." : "Twitch only lets the channel owner do that. Connect your main account in Settings.");
   const url = "https://api.twitch.tv/helix" + path + (query ? "?" + new URLSearchParams(query) : "");
   const r = await fetch(url, {
     method,
@@ -182,7 +182,7 @@ function open(url, previous) {
         retry = 1000; setState("on");
       } catch (err) { log("error", "Couldn't read chat. " + err.message); sock.close(); }
     } else if (type === "session_reconnect") open(m.payload.session.reconnect_url, sock);
-    else if (type === "revocation") { log("error", "Twitch removed chat access. Log in again on the Connect tab."); stopChat(); }
+    else if (type === "revocation") { log("error", "Twitch removed chat access. Log in again in Settings."); stopChat(); }
     else if (type === "notification") receive(m.payload.event);
   };
   sock.onclose = () => {

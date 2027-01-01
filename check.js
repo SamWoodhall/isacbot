@@ -9,7 +9,7 @@ if (process.argv.includes("--actions")) { console.log(catalogue()); process.exit
 let file; const problems = [];
 try { file = JSON.parse(fs.readFileSync(path.join(process.env.ISAAC_DATA || import.meta.dirname, "my-isaac.json"), "utf8").replace(/^\uFEFF/, "")); }
 catch (e) { console.error(e.code === "ENOENT" ? "my-isaac.json doesn't exist yet. Copy my-isaac.example.json." : "Not valid JSON: " + e.message); process.exit(1); }
-for (const k of Object.keys(file)) if (!(k in DEFAULTS) && !["allowedPages", "model", "builderModel"].includes(k)) problems.push(`Unknown setting "${k}".`);
+for (const k of Object.keys(file)) if (!(k in DEFAULTS) && !["allowedPages", "model", "builderModel", "chatNotes", "chatOffLimits"].includes(k)) problems.push(`Unknown setting "${k}".`);
 settings.commands = []; settings.chatWord = file.chatWord || settings.chatWord;
 if (file.commands?.length) problems.push(...checkPack({ isaacPack: 1, commands: file.commands, actions: file.actions || {} }).problems);
 for (const [n, l] of Object.entries(file.links || {})) {

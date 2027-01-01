@@ -111,7 +111,7 @@ This is tested. Rewrite it to suit the HUD's own code and framework, and put `#i
 1. Back up the HUD file.
 2. If the HUD has a Content-Security-Policy, add `http://localhost:4747` to `connect-src`.
 3. If the HUD is hosted online (https), test this inside OBS early. Some browsers block online pages from reaching `localhost`. If it's blocked, load the HUD from the PC, or make the bar its own small local Browser Source laid over the HUD.
-4. Add it, then press **Test the HUD bar** on ISAC's Set up tab. It runs through listening, working and finishing.
+4. Add it, then press **Test the HUD bar** on ISAC's Settings. It runs through listening, working and finishing.
 5. Check both scenes, over bright and dark gameplay. If the bar gets lost over bright gameplay, put a soft dark strip behind it.
 6. Show the streamer, and ask about colour, height and position before calling it done.
 

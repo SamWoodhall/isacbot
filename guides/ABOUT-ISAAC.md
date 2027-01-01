@@ -64,13 +64,13 @@ Whenever ISAC's active, a waveform bar runs across the HUD or the top of the cha
 Do the first run off stream, with practice mode on.
 
 ## If something goes wrong
-Ask him to press **Copy report** on the Set up tab and paste it to you. Most problems show up there.
+Ask him to press **Copy report** in Settings and paste it to you. Most problems show up there.
 
 | What you see | Look at |
 |---|---|
-| "ISAC isn't signed in to Claude" | Set up tab, Claude. It should show his Claude plan, not an API account |
+| "ISAC isn't signed in to Claude" | Settings, Claude. It should show his Claude plan, not an API account |
 | Voice is slow, or on the processor | Update the NVIDIA driver, then restart ISAC |
-| He doesn't hear the streamer | Set up tab, Microphone. With two PCs, the mic has to reach the one ISAC's on |
+| He doesn't hear the streamer | Settings, Voice. With two PCs, the mic has to reach the one ISAC's on |
 | Heard wrong | The Live log shows what it sounded like. Add it to `mishears` |
 | Heard right, did the wrong thing | Make that command's `description` clearer, using the streamer's own words |
 | `!spin` appears in chat but the wheel ignores it | His wheel may ignore bots. See "Two accounts" in `CLAUDE.md` |

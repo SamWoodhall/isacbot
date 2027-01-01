@@ -38,7 +38,7 @@ export async function startListening() {
   for (let i = 0; w.installed && !w.ready && wanted && i < 40; i++) { if (!i) log("info", "Warming up Whisper."); await new Promise((ok) => setTimeout(ok, 1000)); w = await api("whisper").catch(() => ({})); }
   if (!wanted) return;
   if (w.ready) { if (w.why) log("error", w.why); return beginWhisper(); }
-  chrome(w.installed ? "Voice didn't start. " + (w.why || "") : "Voice isn't set up yet. Press Set up voice on the Set up tab.");
+  chrome(w.installed ? "Voice didn't start. " + (w.why || "") : "Voice isn't set up yet. Press Set up voice in Settings.");
 }
 function chrome(why) { if (SR) { log("info", why); begin(); } else { wanted = false; log("error", why); onState(); } }
 // If Whisper stops mid-stream, give it a few seconds to come back.
@@ -60,7 +60,7 @@ async function beginWhisper() {
     ear = e; engine = "whisper"; listening = true; onState();
   } catch (err) {
     wanted = false; onState();
-    log("error", err.name === "NotAllowedError" ? "The microphone is blocked. In Windows Settings, open Privacy, Microphone, and let desktop apps use it." : err.name === "NotFoundError" || err.name === "OverconstrainedError" ? "That microphone isn't there. Pick another on the Set up tab." : "The microphone wouldn't start. " + err.message);
+    log("error", err.name === "NotAllowedError" ? "The microphone is blocked. In Windows Settings, open Privacy, Microphone, and let desktop apps use it." : err.name === "NotFoundError" || err.name === "OverconstrainedError" ? "That microphone isn't there. Pick another in Settings." : "The microphone wouldn't start. " + err.message);
   }
 }
 function settle(guesses, span) {

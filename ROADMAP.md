@@ -7,7 +7,7 @@ For Claude, working with the streamer. ISAC today does what he's told and posts 
 ## Before starting
 - Get the basics working on a real stream first (`CLAUDE.md`). An assistant that mishears "spin the wheel" won't be improved by trivia.
 - Build one step at a time. Test it in practice mode, let him use it for a stream or two, then offer the next.
-- Put every new ability behind its own switch in `app/js/store.js`, off by default, with a tick box on the Set up tab.
+- Put every new ability behind its own switch in `app/js/store.js`, off by default, with a tick box in Settings.
 
 ## What stays the same
 - **ISAC makes no sound.** Answers go in chat. The streamer chose this, so only add a voice if he asks.

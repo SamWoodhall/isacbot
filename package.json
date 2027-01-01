@@ -1,7 +1,7 @@
 {
   "name": "isaac",
   "productName": "Isaac",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "A silent voice commander for your stream",
   "author": "Sam Woodhall Design & Media",
   "private": true,

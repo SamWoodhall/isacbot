@@ -13,9 +13,10 @@ export const DEFAULTS = {
   answersInChat: true, // post answers to his questions in chat. Off = only shown in the app
   chatQuestions: false, // let chat ask with askWord. They wait until he says "answer that"
   askWord: "!ask",
-  chatNotes: {}, // what chat can be told, filled in on the Chat tab. Public: see NOTE_FIELDS in answers.js
-  chatOffLimits: "", // words that are never answered. Checked by the app, never sent to Claude
-  helpers: [], // trusted helpers: [{ id, login }], added on the Set up tab
+  chatDo: "", // custom instructions for answers: tone and habits
+  chatDont: "", // what he must never say
+  chatAbout: "", // what chat can be told about the streamer. Public
+  helpers: [], // trusted helpers: [{ id, login }], added in Settings
   commandsFrom: "bot", // who types commands like !spin: bot | streamer
   chatWord: "!isaac",
   blockedWords: [],
@@ -40,7 +41,11 @@ export async function api(path, body, method = "POST") {
 }
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
-export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); if (settings.name === "Isaac") settings.name = "ISAC"; delete settings.model; delete settings.builderModel; listeners.forEach((f) => f()); }
+export async function loadSettings() { const d = await api("settings"); Object.assign(settings, structuredClone(DEFAULTS), d); if (settings.name === "Isaac") settings.name = "ISAC"; delete settings.model; delete settings.builderModel;
+  // 1.3 had a form here. Carry its answers over.
+  if (settings.chatNotes) { if (!settings.chatAbout) settings.chatAbout = Object.entries(settings.chatNotes).filter(([, v]) => String(v || "").trim()).map(([k, v]) => `${{ name: "Name", streams: "I stream", likes: "I like", schedule: "When I'm live", setup: "My setup", links: "Where to find me", extra: "Also" }[k] || k}: ${v}`).join("\n"); delete settings.chatNotes; }
+  if (settings.chatOffLimits !== undefined) { if (!settings.chatDont) settings.chatDont = settings.chatOffLimits; delete settings.chatOffLimits; }
+  listeners.forEach((f) => f()); }
 let saving;
 export function save(patch = {}) {
   Object.assign(settings, patch); clearTimeout(saving);
@@ -49,7 +54,7 @@ export function save(patch = {}) {
 }
 export function saveSecrets(patch = {}) { Object.assign(secrets, patch); if (window.isaacApp) { if (!isaacApp.saveLogins(secrets)) log("error", "Windows wouldn't save your logins, so you'll have to connect again next time."); } else try { localStorage.setItem(K, JSON.stringify(secrets)); } catch { /* blocked */ } listeners.forEach((f) => f()); }
 
-// Activity log shown on the Live tab.
+// Activity log shown on Home.
 const logListeners = new Set();
 export const onLog = (fn) => logListeners.add(fn);
 export const log = (kind, text) => logListeners.forEach((f) => f({ kind, text, at: new Date() }));

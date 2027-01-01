@@ -8,6 +8,8 @@ const DATA = path.join(ps("[Environment]::GetFolderPath('MyDocuments')"), "Isaac
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
 const ok = (n, v, x = "") => { console.log(v ? "ok   " : "FAIL ", n, v ? "" : x); if (!v) bad++; };
 const until = async (f, secs) => { for (let i = 0; i < secs; i++) { try { const v = await f(); if (v) return v; } catch { /* not yet */ } await sleep(1000); } return null; };
+// Opens Settings and one of its steps. Works on the older layout too, for the update test.
+const step = async (p, name) => { await p.click("#tabs >> text=/^(Set up|Settings)$/"); await sleep(300); await p.evaluate((n) => { for (const d of document.querySelectorAll("details.step")) if (d.querySelector("h3").textContent === n) d.open = true; }, name); await sleep(200); };
 const quit = async () => { try { execFileSync("taskkill", ["/IM", "Isaac.exe", "/T", "/F"], { stdio: "ignore" }); } catch { /* not running */ } await sleep(2500); };
 async function open() {
   spawn(EXE, ["--remote-debugging-port=9333"], { detached: true, stdio: "ignore" }).unref();
@@ -20,17 +22,17 @@ try {
   ok("Microsoft runtime files included", fs.readdirSync(path.join(path.dirname(EXE), "resources", "runtime")).length === 4);
   ok("Start menu says ISAC", fs.existsSync(path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "ISAC.lnk")));
   let p = await open(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.click("nav >> text=Set up"); await p.screenshot({ path: path.join(OUT, "setup.png"), fullPage: true });
+  ok("welcome offers importing", await p.isVisible("text=Import my old ISAC")); await p.screenshot({ path: path.join(OUT, "home.png") }); await step(p, "Claude"); await p.screenshot({ path: path.join(OUT, "setup.png"), fullPage: true });
   ok("guides in Documents", fs.existsSync(path.join(DATA, "CLAUDE.md")));
-  await p.fill('.step:has(h3:text("Twitch app")) input', "abc123"); await p.keyboard.press("Tab");
-  await p.fill(".step:has(#obs-why) input[type=password]", "topsecret"); await p.keyboard.press("Tab"); await sleep(1000);
+  await step(p, "Twitch app"); await p.fill('.step:has(h3:text("Twitch app")) input', "abc123"); await p.keyboard.press("Tab");
+  await step(p, "OBS"); await p.fill(".step:has(#obs-why) input[type=password]", "topsecret"); await p.keyboard.press("Tab"); await sleep(1000);
   ok("settings saved", JSON.parse(fs.readFileSync(path.join(DATA, "my-isaac.json"), "utf8")).clientId === "abc123");
   ok("logins encrypted", !fs.readFileSync(path.join(SAVED, "logins.bin")).includes("topsecret"));
   const check = await (await fetch("http://localhost:4747/api/check")).json(); ok("settings check", /All good/.test(check.result), check.result);
   // Claude's link, with the real installer
-  await p.click("text=Install Claude's link"); ok("Claude's link installs", await until(() => p.isVisible("text=Sign in to Claude"), 240), await p.innerText("#view"));
+  await step(p, "Claude"); await p.click("text=Install Claude's link"); ok("Claude's link installs", await until(() => p.isVisible("text=Sign in to Claude"), 240), await p.innerText("#view"));
   // Voice, with the real download and real speech
-  await p.click("text=Set up voice"); const ready = await until(async () => (await (await fetch("http://localhost:4747/api/whisper")).json()).ready, 300);
+  await step(p, "Voice"); await p.click('button:text-is("Set up voice")'); const ready = await until(async () => (await (await fetch("http://localhost:4747/api/whisper")).json()).ready, 300);
   ok("voice sets up", ready, JSON.stringify(await (await fetch("http://localhost:4747/api/whisper")).json()));
   if (ready) {
     const wav = path.join(OUT, "say.wav");
@@ -38,9 +40,9 @@ try {
     const r = await (await fetch("http://localhost:4747/api/hear", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/octet-stream" }, body: fs.readFileSync(wav).subarray(46) })).json();
     console.log("     heard:", JSON.stringify(r)); ok("understands speech", /poll/i.test(r.text || ""));
   }
-  await p.click("text=Copy report"); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
+  await p.click(".settings nav >> text=About"); await p.click('text="Copy report"'); await sleep(800); const report = await p.innerText("#report"); console.log(report); ok("report has no secrets", !/topsecret|abc123/.test(report));
   await p.screenshot({ path: path.join(OUT, "after.png"), fullPage: true }); ok("no errors in the window", !errors.length, errors.join("; "));
-  await quit(); p = await open(); await p.click("nav >> text=Set up");
+  await quit(); p = await open(); await step(p, "OBS");
   ok("logins kept after restart", (await p.inputValue(".step:has(#obs-why) input[type=password]")) === "topsecret");
   await quit(); execFileSync(path.join(path.dirname(EXE), "Uninstall Isaac.exe"), ["/S"]); await until(() => !fs.existsSync(EXE), 30);
   ok("uninstalls, and keeps his settings", !fs.existsSync(EXE) && fs.existsSync(path.join(DATA, "my-isaac.json")));

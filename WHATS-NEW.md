@@ -1,6 +1,5 @@
-- He's called ISAC now. You still say "Hey Isaac"
-- Ask him anything: "Hey Isaac, when's the next Division update?" He searches the web and answers in chat
-- Chat can ask too, by typing !isac and a question. It's off until you turn it on in the new Chat tab. Then say "Hey Isaac, answer that" when you want it answered
-- He only tells chat what you've written down for him, and you can test him as chat first
-- Add a trusted helper in Set up, so a friend can look after him from your chat. SamWoodhall is one press to add or remove
-- Everything runs on Claude's Haiku model, to go easier on your plan
+- A cleaner, simpler look with bigger text. Just three tabs: Home, Chat and Settings
+- Home tells you what he's doing and only mentions connections when something needs fixing
+- Setup goes one step at a time, and finished steps tuck themselves away
+- Custom instructions for chat questions: do this, don't say this, and what chat's allowed to know about you
+- Import your old ISAC setup by choosing its folder

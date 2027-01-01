@@ -8,12 +8,12 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 **You need:** Windows 10 or 11, OBS, a paid Claude plan, and a second Twitch account for ISAC.
 
 1. Download **Isaac-Setup.exe** from the [latest release](https://github.com/SamWoodhall/isacbot/releases/latest) and open it. Windows will say it doesn't recognise the app, because it isn't signed with a paid certificate. Choose **More info**, then **Run anyway**.
-2. ISAC opens by himself. Go to **Set up** and work from top to bottom: Claude, Twitch, the bot account, microphone and OBS. Your main account is optional, and adds polls, predictions, title changes, ads and raids.
-3. Go to **Live** and type or say "start a poll, left or right". He starts in practice mode, so nothing reaches your channel.
+2. ISAC opens by himself. Go to **Settings** and work from top to bottom: Claude, Twitch, the bot account, microphone and OBS. Your main account is optional, and adds polls, predictions, title changes, ads and raids.
+3. Go to **Home** and type or say "start a poll, left or right". He starts in practice mode, so nothing reaches your channel.
 4. Connect him to your own setup. In the Claude desktop app, click the **Code** tab, choose **Local**, then **Open folder**, and pick **Documents\Isaac**. Paste in the message from `PASTE THIS TO CLAUDE.txt`.
 5. Press **Go live**.
 
-**Had the older version in a folder?** Close its black window first. Then on Set up, press **Bring in old settings** and choose `my-isaac.json` from the old folder. You'll need to connect Twitch and enter the OBS password again. The speech engine carries over. After that you can delete the old folder.
+**Had the older version in a folder?** Close its black window first. Then press **Import my old ISAC** on Home and choose the old folder. It copies over your commands, links and settings, and only reads the old folder. You'll need to sign in to Twitch and enter the OBS password again. The speech engine carries over. After that you can delete the old folder.
 
 ## Things to say
 - "Hey Isaac, pin the giveaway rules for ten minutes"
@@ -23,13 +23,13 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 
 **Ask him things too.** "Hey Isaac, what's new in the latest Division update?" He searches the web if he needs to, and the answer goes in chat.
 
-**Chat can ask** once you've filled in the **Chat** tab and turned it on. It's off until you do, and the switch is on Set up too. Chat can only ask questions, never run commands. They type `!isac` and a question (`!ask` works too), and it waits on your Live tab. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
+**Chat can ask** once you turn it on in the **Chat** tab. It's off until you do. Chat can only ask questions, never run commands. They type `!isac` and a question (`!ask` works too), and it waits on Home. Say "Hey Isaac, answer that", "answer Dave" or "next question", or press Answer. Chat can't make him answer by themselves, because he runs on your own Claude plan.
 
-**He only tells chat what you've written down for him.** On the Chat tab you fill in what you stream, what you like and so on, and list anything off limits. Questions about you are answered from that and nothing else. Use **Try it as chat** to test him before you turn it on. No filter is perfect, so you still choose which questions get answered.
+**Custom instructions:** in the Chat tab, write what he should do, what he must never say, and what chat's allowed to know about you. Questions about you are answered from that last box and nothing else. Use **Try to catch him out** before you turn it on. No filter is perfect, so you still choose which questions get answered.
 
-**Trusted helpers:** add a friend's Twitch name on the Set up tab and they can look after him from your chat with `!isaac status`, `standby`, `wake`, `mic on`, `mic off`, `obs` or `run` and a command name. They can't ban, raid, run ads, change your title or use your Claude.
+**Trusted helpers:** add a friend's Twitch name in Settings and they can look after him from your chat with `!isaac status`, `standby`, `wake`, `mic on`, `mic off`, `obs` or `run` and a command name. They can't ban, raid, run ads, change your title or use your Claude.
 
-Not using voice? Type `!isaac` in your own chat, or use the box on the Live tab. Apart from those helper commands, only you can give him orders.
+Not using voice? Type `!isaac` in your own chat, or use the box on Home. Apart from those helper commands, only you can give him orders.
 
 ## Good to know
 - **Closing the window** keeps him running by the clock. Right-click his icon there to quit.
@@ -41,14 +41,14 @@ Not using voice? Type `!isaac` in your own chat, or use the box on the Live tab.
 - **Panic button:** Standby, top right.
 
 ## If something's wrong
-On **Set up**, press **Copy report** and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it.
+In **Settings**, press **Copy report** and send it to whoever set ISAC up for you. It has no passwords, logins or chat in it.
 
 | Problem | Try |
 |---|---|
-| He doesn't hear you | Set up tab, Microphone. Then Windows Settings, Privacy, Microphone: let desktop apps use it |
-| He mishears a word | Customise tab, Words that get misheard. Add it as: heard = meant |
+| He doesn't hear you | Settings, Voice. Then Windows Settings, Privacy, Microphone: let desktop apps use it |
+| He mishears a word | Settings, Voice. Add it under Words he mishears, as: heard = meant |
 | Twitch says the redirect doesn't match | The address in your Twitch app must be exactly `http://localhost:4747/` |
-| OBS won't connect | The Set up tab says why, under OBS |
+| OBS won't connect | The Settings says why, under OBS |
 | Stream lags while you talk | Update your NVIDIA driver, cap the game's frame rate, and run OBS as administrator |
 
 ## For whoever looks after ISAC

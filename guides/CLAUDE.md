@@ -62,15 +62,16 @@ Two addresses help you, in a browser or with `curl`:
 He answers "Hey Isaac, when's the next Division update?" in chat. A second Claude does this. It can search the web and has no actions, so nothing it reads can make ISAC do anything.
 
 - `answersInChat` (on by default): post his answers in chat, or only show them in the app.
-- `chatQuestions` (off by default): viewers can type `!isac` or `!ask` (`askWord`) and a question. It can only be a question, never a command. Their questions wait on the Live tab without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`. He turns this on himself, on the Chat tab.
-- `chatNotes`: the only things chat can be told about him. Keys: `name`, `streams`, `likes`, `schedule`, `setup`, `links`, `extra`.
-- `chatOffLimits`: words that are never answered. The app checks these itself and doesn't send them to Claude. Treat this list as private.
+- `chatQuestions` (off by default): viewers can type `!isac` or `!ask` (`askWord`) and a question. It can only be a question, never a command. Their questions wait on Home without using Claude. He says "Hey Isaac, answer that", "answer Dave" or "next question", or presses Answer. If his existing bot already uses `!ask`, change `askWord`. He turns this on himself, on the Chat tab.
+- `chatDo`: his custom instructions for answers: tone and habits. Every Claude that writes answers sees this, so no personal facts.
+- `chatDont`: what must never be said, one per line. Treat this list as private and don't repeat it back on stream.
+- `chatAbout`: the only things chat can be told about him.
 
-**If he asks you to help fill in `chatNotes`:** ask him, and write only what he tells you in that conversation. Don't use anything you remember about him, or find in his files, and never include his real name, location, age, family, relationships, health, work or money. Read the finished notes back and get his yes. Then have him test them with "Try it as chat", including some questions that should be refused.
+**If he asks you to help write these:** ask him, and write only what he tells you in that conversation. Don't use anything you remember about him, or find in his files. Never put his real name, location, age, family, relationships, health, work or money in `chatAbout`. Read it back and get his yes. Then have him use "Try to catch him out" on the Chat tab, including some questions that should be refused.
 
-How chat questions are kept safe: the Claude with his notes can't search the web, and the one that searches never sees his notes. Each question starts fresh. The app then drops any answer that has contact details, an off-limits word, or a mention of him from the searching side. Don't try to loosen this or pass `knowledge` into it.
+How chat questions are kept safe: the Claude with `chatAbout` can't search the web, and the one that searches never sees it. Each question starts fresh. The app drops any answer with contact details, or that mentions him from the searching side. A separate checker then compares it with `chatDont` and can only say yes or no. Don't try to loosen this or pass `knowledge` into it.
 
-**Trusted helpers** (`helpers`) can look after ISAC from chat with `!isaac status`, `standby`, `wake`, `mic on/off`, `obs` and `run` plus a command name. He adds them himself on the Set up tab, which looks up the right Twitch id. Don't add anyone for him.
+**Trusted helpers** (`helpers`) can look after ISAC from chat with `!isaac status`, `standby`, `wake`, `mic on/off`, `obs` and `run` plus a command name. He adds them himself in Settings, which looks up the right Twitch id. Don't add anyone for him.
 
 ## Two accounts
 The **bot account** does everything a moderator can: chat, commands, pins, shoutouts, chat modes, timeouts, clips. The **main account** is optional and only has permission for what Twitch keeps for the channel owner: polls, predictions, title and category, ads, raids. ISAC never falls back from one to the other. Keep that separation.
@@ -83,7 +84,7 @@ The panel saves here too, so re-read the file just before editing and keep keys 
 Put what each scene is for in `knowledge` ("Game = gameplay with small cam. Full = full screen cam"), so loose phrasing works.
 
 ### mishears
-Speech recognition gets names wrong. Common stream words are already handled. Fill `mishears` with the ones only this streamer has: games, scene names, friends, wheel options. Use what it wrongly hears on the left: `{ "devision": "Division", "tarkoff": "Tarkov" }`. When he says something didn't work, check the Live tab log: it shows what ISAC heard and what it sounded like.
+Speech recognition gets names wrong. Common stream words are already handled. Fill `mishears` with the ones only this streamer has: games, scene names, friends, wheel options. Use what it wrongly hears on the left: `{ "devision": "Division", "tarkoff": "Tarkov" }`. When he says something didn't work, check Home log: it shows what ISAC heard and what it sounded like.
 
 ### commands
 ```json

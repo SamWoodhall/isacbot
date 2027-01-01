@@ -96,7 +96,7 @@ export async function buildBrief() {
 
 ISAC is a voice commander for a Twitch stream, running as a small app on the streamer's PC. The streamer says "${settings.wakePhrases[0]}" and asks for something. Claude works out what they want, ISAC does it through Twitch, OBS and the streamer's own tools, and one short confirmation goes in chat. ISAC makes no sound and doesn't hold conversations.
 
-You are helping customise it by writing a PACK: one JSON code block the streamer pastes into ISAC's Customise tab, which checks and previews it before installing. Packs can't contain code.
+You are helping customise it by writing a PACK: one JSON code block the streamer pastes into ISAC's Commands settings, which checks and previews it before installing. Packs can't contain code.
 
 Start by saying in two or three plain sentences what ISAC does and what you can change (what ISAC should know, wake phrases, colour, switches, custom commands). Then ask what they'd like. When you know, reply with one complete JSON pack containing ONLY what changes, plus one line on how to use it.
 
@@ -150,7 +150,7 @@ ${JSON.stringify(exportPack(), null, 1)}
 `;
 }
 
-// "Ask for a change" on the Customise tab.
+// "Ask for a change" in Settings, under Commands.
 export async function draftPack(wish, trouble) {
   const out = await api("ask", {
     slot: "builder", fresh: !trouble,

@@ -34,6 +34,18 @@ function moveFromOld() {
   if (fs.existsSync(was) && !fs.existsSync(now)) { fs.mkdirSync(DATA, { recursive: true }); fs.copyFileSync(was, now); }
   shell.trashItem(link).catch(() => {}); startsWithWindows(true);
 }
+function importFrom(chosen) {
+  // Zips often unpack to a folder inside a folder, so look one level down too.
+  const places = [chosen, ...fs.readdirSync(chosen, { withFileTypes: true }).filter((d) => d.isDirectory()).slice(0, 50).map((d) => path.join(chosen, d.name))];
+  const from = places.find((p) => fs.existsSync(path.join(p, "my-isaac.json")));
+  if (!from) throw new Error(places.some((p) => fs.existsSync(path.join(p, "Start Isaac.bat"))) ? "That's the right folder, but nothing was ever customised in it, so there's nothing to bring over." : "There's no ISAC setup in that folder. Look for the one with my-isaac.json in it.");
+  if (path.resolve(from) === path.resolve(DATA)) throw new Error("That's the folder ISAC already uses.");
+  const s = readJson(path.join(from, "my-isaac.json")); if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("The settings file in that folder can't be read.");
+  const now = path.join(DATA, "my-isaac.json"); if (fs.existsSync(now)) fs.copyFileSync(now, path.join(DATA, "my-isaac-before-import.json"));
+  put(now, JSON.stringify({ ...s, standby: false, practice: true }, null, 2) + "\n"); // practice, so nothing goes live by surprise
+  const notes = path.join(from, "NOTES.md"); if (fs.existsSync(notes) && !fs.existsSync(path.join(DATA, "NOTES.md"))) fs.copyFileSync(notes, path.join(DATA, "NOTES.md"));
+  return { commands: Array.isArray(s.commands) ? s.commands.length : 0, links: Object.keys(s.links || {}).length, twitch: !!s.clientId };
+}
 const startsWithWindows = (on) => { if (on !== undefined) app.setLoginItemSettings({ openAtLogin: on, args: ["--hidden"] }); return app.getLoginItemSettings({ args: ["--hidden"] }).openAtLogin; };
 
 // ---- Logins: encrypted for this Windows user ----
@@ -56,7 +68,7 @@ const check = () => (app.isPackaged || process.env.ISAAC_TEST_UPDATES ? autoUpda
 let win, tray, quitting = false, server, told = false;
 function openWindow(hidden) {
   const at = readJson(PLACE) || {};
-  win = new BrowserWindow({ width: at.width || 1240, height: at.height || 860, minWidth: 420, minHeight: 480, show: false, title: "ISAC", backgroundColor: "#0b0c0d", autoHideMenuBar: true, icon: path.join(ROOT, "build", "icon.png"),
+  win = new BrowserWindow({ width: at.width || 1240, height: at.height || 860, minWidth: 380, minHeight: 480, show: false, title: "ISAC", backgroundColor: "#131415", autoHideMenuBar: true, icon: path.join(ROOT, "build", "icon.png"),
     webPreferences: { preload: path.join(ROOT, "preload.cjs"), backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required", spellcheck: false } });
   win.webContents.setUserAgent(win.webContents.getUserAgent() + " IsaacApp");
   // Links open in the normal browser. This window only ever shows Isaac.
@@ -84,6 +96,7 @@ const own = (e) => { if (new URL(e.senderFrame.url).origin + "/" !== server.url)
 ipcMain.on("logins", (e) => { own(e); e.returnValue = readLogins(); });
 ipcMain.on("save-logins", (e, o) => { own(e); e.returnValue = saveLogins(o); });
 const ASKS = {
+  ...(process.env.ISAAC_PROFILE ? { importTest: (p) => importFrom(p) } : {}), // tests can't click a folder picker
   about: () => ({ version: app.getVersion(), windows: os.version() + " " + os.release(), memory: Math.round(os.totalmem() / 2 ** 30) + " GB", folder: DATA, startsWithWindows: startsWithWindows(), update }),
   check: async () => { await check(); return update; },
   download: () => { tell({ stage: "downloading", pc: 0 }); autoUpdater.downloadUpdate().catch(() => {}); },
@@ -93,12 +106,10 @@ const ASKS = {
   signIn: (u) => { if (!/^https:\/\/id\.twitch\.tv\/oauth2\/authorize\?/.test(u)) throw new Error("Not a Twitch sign-in."); return shell.openExternal(u); },
   copy: (t) => clipboard.writeText(String(t).slice(0, 50000)),
   show,
-  bringSettings: async () => {
-    const r = await dialog.showOpenDialog(win, { title: "Choose my-isaac.json from your old folder", filters: [{ name: "ISAC settings", extensions: ["json"] }], properties: ["openFile"] });
-    if (r.canceled) return false;
-    const s = readJson(r.filePaths[0]); if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("That file isn't ISAC's settings.");
-    const now = path.join(DATA, "my-isaac.json"); if (fs.existsSync(now)) fs.copyFileSync(now, path.join(DATA, "my-isaac-before.json"));
-    put(now, JSON.stringify(s, null, 2) + "\n"); return true;
+  // Copies what's useful from an older ISAC folder. The old folder is only read.
+  importOld: async () => {
+    const r = await dialog.showOpenDialog(win, { title: "Choose your old ISAC folder", defaultPath: app.getPath("downloads"), buttonLabel: "Import", properties: ["openDirectory"] });
+    return r.canceled ? null : importFrom(r.filePaths[0]);
   },
 };
 ipcMain.handle("ask", (e, what, value) => { own(e); if (!Object.hasOwn(ASKS, what)) throw new Error("Unknown."); return ASKS[what](value); });
