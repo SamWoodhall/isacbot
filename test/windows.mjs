@@ -1,3 +1,4 @@
+import os from "node:os";
 // Installs the built app on Windows and checks it does what it says.
 import { chromium } from "playwright-core";
 import { execFileSync, spawn } from "node:child_process";
@@ -40,6 +41,11 @@ try {
     const r = await (await fetch("http://localhost:4747/api/hear", { method: "POST", headers: { "X-Isaac": "1", "Content-Type": "application/octet-stream" }, body: fs.readFileSync(wav).subarray(46) })).json();
     console.log("     heard:", JSON.stringify(r)); ok("understands speech", /poll/i.test(r.text || ""));
   }
+  // An old version left in Downloads, as people really have it
+  const old = path.join(os.homedir(), "Downloads", "Isaac", "Isaac"); fs.mkdirSync(old, { recursive: true }); fs.writeFileSync(path.join(old, "my-isaac.json"), JSON.stringify({ name: "Isaac", model: "haiku", mic: "fromabrowser", practice: false, mishears: { spain: "spin" }, commands: [{ name: "old_one", description: "d", steps: [{ action: "say", with: { text: "x" } }] }], links: { old_link: { about: "a", url: "http://127.0.0.1:3000/x" } } }));
+  const mine = () => JSON.parse(fs.readFileSync(path.join(DATA, "my-isaac.json"), "utf8")), was = mine();
+  await p.click("#tabs >> text=Settings"); await p.click(".settings nav >> text=Connections"); await p.click('text="Import old setup"'); await p.click('#olds >> text="Import this"', { timeout: 20000 }); await sleep(1500);
+  ok("old setup found and imported", mine().commands.some((c) => c.name === "old_one") && mine().links.old_link && mine().mishears.spain === "spin" && !mine().mic && (was.clientId || "") === (mine().clientId || "")); await p.screenshot({ path: path.join(OUT, "import.png") });
   // His overlay, and the real StreamElements list
   const view = await chromium.launch({ channel: "msedge" }), ov = await view.newPage(); await ov.goto("http://localhost:4747/screen"); await sleep(800);
   await p.click(".settings nav >> text=On screen"); await p.click('text="Test it"'); ok("overlay shows things", await until(async () => (await ov.innerText("body")).trim(), 6)); await p.screenshot({ path: path.join(OUT, "screen.png") }); await view.close();

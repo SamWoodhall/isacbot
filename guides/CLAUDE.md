@@ -79,7 +79,7 @@ How chat questions are kept safe: the Claude with `chatAbout` can't search the w
 `spotify` (next, previous, pause, play) and `now_playing` use Windows' media controls, so there's no login. Spotify must be playing on the same PC as ISAC. A `!song` trigger for viewers is a command with one `now_playing` step and `"who": "viewer"`. Don't add one if his existing bot already has it.
 
 ## StreamElements and links
-He adds his channel name in Settings, Connections (`seChannel`). ISAC reads the public command list, with no login, and refreshes it every hour. `stream_command` has the bot type one. Commands that ban, raid or are for the channel owner are off or left out. He switches them on and off in Settings, Commands. Don't copy his StreamElements commands into `commands`.
+He adds his channel name in Settings, Connections (`seChannel`). ISAC reads the public command list, with no login, and refreshes it every hour. `stream_command` posts a simple reply from the bot account (`seDirect`), or types the command when StreamElements has to work something out. Commands that ban, raid or are for the channel owner are off or left out. He switches them on and off in Settings, Commands. Don't copy his StreamElements commands into `commands`.
 
 `socials` and `customLinks` (Settings, Links) are posted with `share_link`. They're public, so chat can be given them too. If he has his own command with the same name, ISAC runs that.
 

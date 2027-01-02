@@ -1,8 +1,10 @@
 // Listens for Whisper: spots when someone is talking and sends just that bit to be read.
 const RATE = 16000, FRAME = 512; // 32ms
 
-export async function openEar({ mic, hints, onTalking, onPeek, onText, onFail }) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: mic ? { exact: mic } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+export async function openEar({ mic, hints, onTalking, onPeek, onText, onFail, onLost }) {
+  const open = (id) => navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+  // The chosen microphone may be unplugged, or saved by another version. Use the PC's default one rather than not listening.
+  const stream = await open(mic).catch((e) => { if (!mic || !["OverconstrainedError", "NotFoundError"].includes(e.name)) throw e; onLost?.(); return open(""); });
   const ctx = new AudioContext({ sampleRate: RATE }); await ctx.resume();
   await ctx.audioWorklet.addModule("js/ear-worklet.js");
   const node = new AudioWorkletNode(ctx, "ear", { numberOfOutputs: 0 }); ctx.createMediaStreamSource(stream).connect(node);

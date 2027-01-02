@@ -17,6 +17,7 @@ export const DEFAULTS = {
   chatDont: "", // what he must never say
   chatAbout: "", // what chat can be told about the streamer. Public
   seChannel: "", // StreamElements channel to read commands from. Public, no login
+  seDirect: true, // ISAC posts simple command replies himself, from his bot account
   seOff: [], seOn: [], // which of those commands he's switched off or on
   socials: {}, // twitch, youtube, twitter, tiktok, instagram, discord
   customLinks: [], // [{ name, url }]

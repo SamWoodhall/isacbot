@@ -1,2 +1,3 @@
-- Less work for your graphics card while you talk. ISAC now takes one early look for his name in each sentence, instead of checking over and over
-- Copy report now shows how quick ISAC is and what he uses: memory, processor and graphics card. Settings, About
+- Fixed importing an old setup. ISAC now finds your old version by himself and shows what's in it. It adds to what you've already set up here, and blank settings never wipe anything
+- If the microphone you picked isn't there, ISAC uses your PC's default one and tells you
+- Simple StreamElements commands, like !discord, are now posted by ISAC's own bot account, so they work even if StreamElements ignores other bots. You can switch this off in Settings, Commands

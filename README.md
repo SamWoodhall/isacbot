@@ -13,7 +13,7 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 4. Connect him to your own setup. In the Claude desktop app, click the **Code** tab, choose **Local**, then **Open folder**, and pick **Documents\Isaac**. Paste in the message from `PASTE THIS TO CLAUDE.txt`.
 5. Press **Go live**.
 
-**Had the older version in a folder?** Close its black window first. Then press **Import my old ISAC** on Home and choose the old folder. It copies over your commands, links and settings, and only reads the old folder. You'll need to sign in to Twitch and enter the OBS password again. The speech engine carries over. After that you can delete the old folder.
+**Had the older version in a folder?** Close its black window first. Then press **Import old setup** in Settings, Connections. ISAC looks for the old folder and shows what he finds, and you can choose a folder yourself if it isn't listed. It copies over your commands, links and settings, and only reads the old folder. You'll need to sign in to Twitch and enter the OBS password again. The speech engine carries over. After that you can delete the old folder.
 
 ## Things to say
 - "Hey Isaac, pin the giveaway rules for ten minutes"
@@ -24,7 +24,7 @@ He runs on your own Windows PC and your own Claude plan, so there's no API key a
 
 **Spotify** needs no sign-in, but it has to be playing on the same PC as ISAC. He can skip, go back, pause, play and name the song. He can't pick a song or change the volume.
 
-**Your StreamElements commands:** in Settings, Connections, add your channel name. He reads your public command list, so "plug the Discord" runs `!discord`. There's no sign-in, and he picks up changes by himself. You choose which ones he can use in Settings, Commands. His bot account types them, so test one first.
+**Your StreamElements commands:** in Settings, Connections, add your channel name. He reads your public command list, so "plug the Discord" runs `!discord`. There's no sign-in, and he picks up changes by himself. You choose which ones he can use in Settings, Commands. Simple replies are posted by his own bot account. Ones StreamElements has to work out, like a count or a game, are typed as a command, so test one of those first.
 
 **Links:** save your socials and any other link by name in Settings, Links. He posts them when you ask, or runs your own command for it if you have one.
 

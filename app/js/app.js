@@ -162,17 +162,27 @@ const title = (text, about) => el("div", {}, el("h1", {}, text), about ? el("p",
 
 // ---- Home ----
 const firstTime = () => !settings.clientId && !secrets.bot;
+let olds = null; // old versions found on this PC, while he's choosing
 async function importOld() {
-  const r = await isaacApp.ask("importOld"); if (!r) return;
-  await loadSettings(); draw(); warmUp();
-  const got = [r.commands && `${r.commands} command${r.commands === 1 ? "" : "s"}`, r.links && `${r.links} link${r.links === 1 ? "" : "s"}`, "your settings"].filter(Boolean);
-  log("info", `Imported ${got.join(", ")}. Sign in to Twitch and add the OBS password again.`); go("Settings", "Connections"); toast(`Imported ${got.join(", ")}.`);
+  olds = await isaacApp.ask("findOld").catch(() => []);
+  if (!olds.length) { olds = null; draw(); return pickOld(); } draw(); $("#olds")?.scrollIntoView({ block: "center" });
 }
+async function pickOld() { const r = await isaacApp.ask("importOld"); if (r) await imported(r); }
+async function imported(r) {
+  olds = null; await loadSettings(); warmUp(); const many = (n, w) => n && `${n} ${w}${n === 1 ? "" : "s"}`;
+  const got = [many(r.commands, "command"), many(r.links, "link"), many(r.words, "word fix").replace?.("fixs", "fixes"), r.twitch && "the Twitch app ID", r.obs && "the OBS address"].filter(Boolean);
+  const said = got.length ? `Imported ${got.join(", ")}.` : "That setup was blank, so there was nothing to import.";
+  log("info", `${said} From ${r.from}. Still to do: sign in to Twitch and add the OBS password.`); go("Settings", "Connections"); toast(said);
+}
+const oldList = () => olds ? el("div", { class: "box stack", id: "olds" }, el("p", {}, olds.length > 1 ? "Found these old versions. The newest is first." : "Found your old ISAC."),
+  ...olds.map((o, i) => el("div", { class: "item" }, el("p", {}, [o.commands === 1 ? "1 command" : `${o.commands} commands`, o.links === 1 ? "1 link" : `${o.links} links`, o.twitch && "Twitch set up"].filter(Boolean).join(", "), el("span", { class: "who" }, `Last changed ${new Date(o.when).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, ${o.dir}`)), el("button", { onclick: attempt(async () => imported(await isaacApp.ask("importFound", i))) }, "Import this"))),
+  el("div", { class: "row" }, el("button", { class: "ghost", onclick: attempt(pickOld) }, "Choose another folder"), el("button", { class: "ghost", onclick: () => { olds = null; draw(); } }, "Cancel"))) : null;
 function home() {
   const input = el("input", { placeholder: "Or type it here", "aria-label": "Type a request", maxLength: 1000 });
   return el("div", { class: "gap" },
     firstTime() ? el("div", { class: "box now stack", id: "welcome" }, el("div", {}, el("h2", {}, "Let's get ISAC set up"), el("p", { class: "dim" }, window.isaacApp ? "Used him before? Import your old setup and it'll copy over your commands and settings." : "It takes a few minutes.")),
       el("div", { class: "row" }, el("button", { onclick: () => go("Settings", "Connections") }, "Start setup"), window.isaacApp ? el("button", { class: "ghost", onclick: attempt(importOld) }, "Import my old ISAC") : null)) : null,
+    oldList(),
     el("section", { class: "hero" }, el("isaac-voice", { "aria-hidden": "true" }), el("h1", { id: "now", role: "status" }), el("p", { id: "sub" }), el("div", { class: "row", id: "mic" })),
     el("form", { class: "ask", onsubmit: (e) => { e.preventDefault(); const t = input.value; input.value = ""; request(t, "text"); } }, input, el("button", {}, "Send")),
     el("div", { id: "pending" }), el("div", { id: "questions" }), el("div", { id: "fix" }),
@@ -300,7 +310,7 @@ function connections() {
   const current = openStep === null ? left[0]?.name : openStep;
   return [title("Connections", left.length ? `${need - left.length} of ${need} ready. ${left.length === 1 ? `Just ${left[0].name} left.` : `Next: ${left[0].name}.`}` : "Everything's ready."),
     el("div", { class: "stack", style: "gap:10px" }, steps.map((s) => s.draw(s.name === current))),
-    window.isaacApp ? el("div", { class: "box item" }, el("p", {}, "Used ISAC before?", el("span", { class: "who" }, "Choose your old folder to copy over your commands and settings. Optional.")), el("button", { class: "ghost", onclick: attempt(importOld) }, "Import old setup")) : null];
+    oldList() || (window.isaacApp ? el("div", { class: "box item" }, el("p", {}, "Used ISAC before?", el("span", { class: "who" }, "Choose your old folder to copy over your commands and settings. Optional.")), el("button", { class: "ghost", onclick: attempt(importOld) }, "Import old setup")) : null)];
 }
 function commands() {
   const own = settings.commands.map((c) => { const r = commandRule(c); return el("div", { class: "item" },
@@ -314,6 +324,7 @@ function commands() {
   return [title("Commands"),
     part("Yours", own.length ? "" : "None yet. Describe one below and he'll make it.", own.length ? el("div", { class: "box list" }, own) : null),
     part("From StreamElements", stream.loaded ? `${stream.list.filter(stream.isOn).length} of ${stream.list.length} on. Say what you want and he'll pick the right one.` : "Connect it and he can run the commands you already have.",
+      stream.loaded ? el("div", { class: "box list" }, toggle("seDirect", "Post simple replies from ISAC's own bot account")) : null,
       stream.loaded ? more("Choose which ones", el("div", { class: "box list", style: "max-height:460px;overflow:auto" }, stream.list.map((c) => el("label", { class: "check" }, el("span", {}, "!" + c.name, c.about ? el("span", { class: "who" }, c.about) : null), el("input", { type: "checkbox", role: "switch", checked: stream.isOn(c), onchange: (e) => { stream.setOn(c, e.target.checked); warmSoon(); } })))))
         : el("div", { class: "row" }, el("button", { class: "ghost", onclick: () => { openStep = "StreamElements"; go("Settings", "Connections"); } }, "Connect StreamElements"))),
     part("Make a new one", "Say what you'd like in your own words.", wish,

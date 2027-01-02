@@ -43,6 +43,10 @@ export const findCommand = (name) => { const n = plain(name); return list.find((
 export async function runCommandNamed(name, extra = "") {
   const c = findCommand(name); if (!c) throw new Error(`There's no StreamElements command called !${plain(name)} switched on.`);
   const since = Date.now(), text = `!${c.name}${extra ? " " + extra.replace(/\s+/g, " ").trim().slice(0, 150) : ""}`;
+  // Most commands are just a message. ISAC posts those himself, so they come from his bot account and don't rely on
+  // StreamElements answering another bot. Anything it has to work out (a count, a game, a timeout) is typed as a command.
+  const words = c.reply.replace(/^\/me\s+/i, "").trim();
+  if (settings.seDirect !== false && !extra && words && words.length <= 480 && !/\$[({]|^[/.!]|\n/.test(words)) { await sendChat(words); return `Posted ${text}.`; }
   await sendChat(text, { asStreamer: settings.commandsFrom === "streamer" });
   // If the reply never turns up, say so, because some bots ignore other bots.
   const start = c.reply.replace(/^\/me\s+/i, "").split("$")[0].trim().slice(0, 14);

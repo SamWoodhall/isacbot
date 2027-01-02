@@ -45,7 +45,7 @@ function chrome(why) { if (SR) { log("info", why); begin(); } else { wanted = fa
 function again(err) { if (SR) return chrome(err.message); log("error", "Voice stopped. Starting it again. " + err.message); wanted = false; setTimeout(startListening, 4000); }
 async function beginWhisper() {
   try {
-    const e = await openEar({
+    const e = await openEar({ onLost: () => log("error", "Couldn't find the microphone you picked, so ISAC's using your PC's default one. Choose it again in Settings, Voice."),
       mic: settings.mic, hints,
       onTalking: (on) => {
         if (!on) return;
